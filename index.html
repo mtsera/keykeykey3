@@ -1650,12 +1650,12 @@
         </div>
         ${canEdit ? `
           <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 mb-3 space-y-2">
-            <div class="text-[11px] font-bold text-amber-800">가능(O) 클릭 시 함께 저장할 시간대 (가능일정 탭과 동기화):</div>
+            <div class="text-[11px] font-bold text-amber-800">가능(O) 클릭 시 함께 저장할 시간대:</div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" id="ca-slot-all" class="px-2.5 py-1 rounded-lg text-xs font-bold ${localSlot === "all" && !localMemo.trim() ? "bg-yellow-400 text-amber-950" : "bg-white border border-amber-200 text-amber-800"}">하루종일</button>
               <button type="button" id="ca-slot-12" class="px-2.5 py-1 rounded-lg text-xs font-bold ${localSlot === "after12" ? "bg-yellow-400 text-amber-950" : "bg-white border border-amber-200 text-amber-800"}">12시 이후</button>
               <button type="button" id="ca-slot-18" class="px-2.5 py-1 rounded-lg text-xs font-bold ${localSlot === "after18" ? "bg-yellow-400 text-amber-950" : "bg-white border border-amber-200 text-amber-800"}">저녁 6시 이후</button>
-              <input id="ca-memo" type="text" class="input-warm !w-auto flex-1 min-w-[140px] !py-1 text-xs" placeholder="기타 메모" value="${esc(localMemo)}" />
+              <input id="ca-memo" type="text" class="input-warm !w-auto flex-1 min-w-[140px] !py-1 text-xs" placeholder="기타 (예: 15시 이후)" value="${esc(localMemo)}" />
             </div>
           </div>
           <p class="text-xs text-violet-800 mb-2">기간(${ev.date} ~ ${ev.endDate}) 중 내 가능 여부를 선택하세요.</p>
