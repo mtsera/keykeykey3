@@ -331,7 +331,7 @@
           coverTitle: "🎄 크리스마스 시즌 방탈출 모임",
           coverCaption: "함께 열쇠를 찾고, 따뜻한 연말을 보내요!"
         },
-        members: INITIAL_MEMBERS.map(m => ({ ...m })),
+        members: INITIAL_MEMBERS.map(m => ({ ...m, baseLastParticipatedDate: m.lastParticipatedDate || "" })),
         events: [],
         availability: {},
         coopAvailability: {},
@@ -697,11 +697,80 @@
       return `${cur}/${ev.maxParticipants || 3}명 (${ev.minParticipants || 2}~${ev.maxParticipants || 3}명)`;
     }
 
-    function updateMemberLastParticipated(nickname, dStr) {
-      if (!nickname || !dStr) return;
+    function getMemberEventMaxDate(nickname, excludeEvId = "") {
+      return (state.events || []).reduce((max, ev) => {
+        if (excludeEvId && ev.id === excludeEvId) return max;
+        if (!Array.isArray(ev.participants) || !ev.participants.includes(nickname)) return max;
+        const d = ev.date || "";
+        return (d && d > max) ? d : max;
+      }, "");
+    }
+
+    function ensureMemberBaseLastDate(nickname) {
       const mem = state.members.find(m => m.nickname === nickname);
       if (!mem) return;
-      if (!mem.lastParticipatedDate || dStr > mem.lastParticipatedDate) {
+      if (mem.baseLastParticipatedDate === undefined) {
+        mem.baseLastParticipatedDate = mem.lastParticipatedDate || "";
+      }
+    }
+
+    function recomputeMemberLastParticipated(nickname, excludeEvId = "") {
+      const mem = state.members.find(m => m.nickname === nickname);
+      if (!mem) return;
+      const base = mem.baseLastParticipatedDate !== undefined ? (mem.baseLastParticipatedDate || "") : "";
+      const evMax = getMemberEventMaxDate(nickname, excludeEvId);
+      mem.lastParticipatedDate = (!base || (evMax && evMax > base)) ? evMax : base;
+    }
+
+    function revertMemberParticipation(nickname, dStr, evId = "") {
+      if (!nickname) return;
+      const mem = state.members.find(m => m.nickname === nickname);
+      if (!mem) return;
+      if (mem.baseLastParticipatedDate !== undefined) {
+        recomputeMemberLastParticipated(nickname);
+        return;
+      }
+      // Fallback for legacy members without baseLastParticipatedDate
+      if (dStr && mem.lastParticipatedDate === dStr) {
+        const otherEvMax = getMemberEventMaxDate(nickname, evId);
+        const initMem = INITIAL_MEMBERS.find(x => x.nickname === nickname);
+        const initFallback = (initMem && initMem.lastParticipatedDate && initMem.lastParticipatedDate < dStr)
+          ? initMem.lastParticipatedDate
+          : "";
+        mem.lastParticipatedDate = (!otherEvMax || (initFallback && initFallback > otherEvMax))
+          ? initFallback
+          : otherEvMax;
+      }
+    }
+
+    function snapshotMembersForRollback(nicknames) {
+      const unique = Array.from(new Set(nicknames || []));
+      return unique.map(nick => {
+        const mem = state.members.find(m => m.nickname === nick);
+        if (!mem) return null;
+        return {
+          mem,
+          lastParticipatedDate: mem.lastParticipatedDate,
+          hasBase: Object.prototype.hasOwnProperty.call(mem, "baseLastParticipatedDate"),
+          baseLastParticipatedDate: mem.baseLastParticipatedDate
+        };
+      }).filter(Boolean);
+    }
+
+    function restoreMembersSnapshot(snaps) {
+      (snaps || []).forEach(s => {
+        s.mem.lastParticipatedDate = s.lastParticipatedDate;
+        if (s.hasBase) s.mem.baseLastParticipatedDate = s.baseLastParticipatedDate;
+        else delete s.mem.baseLastParticipatedDate;
+      });
+    }
+
+    function updateMemberLastParticipated(nickname, dStr, evId = "") {
+      if (!nickname) return;
+      ensureMemberBaseLastDate(nickname);
+      recomputeMemberLastParticipated(nickname);
+      const mem = state.members.find(m => m.nickname === nickname);
+      if (mem && dStr && (!mem.lastParticipatedDate || dStr > mem.lastParticipatedDate)) {
         mem.lastParticipatedDate = dStr;
       }
     }
@@ -1422,14 +1491,53 @@
           memo: document.getElementById("ev-memo").value.trim()
         };
 
+        const oldEvSnapshot = isEdit ? (liveEv ? JSON.parse(JSON.stringify(liveEv)) : JSON.parse(JSON.stringify(ev))) : null;
+        const oldDate = oldEvSnapshot ? (oldEvSnapshot.date || "") : "";
+        const memSnaps = snapshotMembersForRollback(payload.participants);
+
         if (isEdit) {
+          if (oldDate !== payload.date) {
+            payload.participants.forEach(p => {
+              const mem = state.members.find(m => m.nickname === p);
+              if (!mem) return;
+              if (mem.baseLastParticipatedDate === undefined) {
+                if (oldDate && mem.lastParticipatedDate === oldDate) {
+                  const otherEvMax = getMemberEventMaxDate(p, ev.id);
+                  const initMem = INITIAL_MEMBERS.find(x => x.nickname === p);
+                  const initFallback = (initMem && initMem.lastParticipatedDate && initMem.lastParticipatedDate < oldDate)
+                    ? initMem.lastParticipatedDate
+                    : "";
+                  mem.baseLastParticipatedDate = (!otherEvMax || (initFallback && initFallback > otherEvMax))
+                    ? initFallback
+                    : otherEvMax;
+                } else {
+                  mem.baseLastParticipatedDate = mem.lastParticipatedDate || "";
+                }
+              }
+            });
+          }
           const idx = state.events.findIndex(x => x.id === ev.id);
           if (idx >= 0) state.events[idx] = payload;
+          if (oldDate !== payload.date) {
+            payload.participants.forEach(p => recomputeMemberLastParticipated(p));
+          }
         } else {
+          payload.participants.forEach(p => ensureMemberBaseLastDate(p));
           state.events.push(payload);
+          payload.participants.forEach(p => recomputeMemberLastParticipated(p));
         }
-        payload.participants.forEach(p => updateMemberLastParticipated(p, payload.date));
-        commitState();
+
+        const saved = commitState();
+        if (!saved) {
+          if (isEdit) {
+            const idx = state.events.findIndex(x => x.id === ev.id);
+            if (idx >= 0 && oldEvSnapshot) state.events[idx] = oldEvSnapshot;
+          } else {
+            state.events = state.events.filter(x => x.id !== payload.id);
+          }
+          restoreMembersSnapshot(memSnaps);
+          return;
+        }
         closeModal();
         refreshAllUI();
         showToast(isEdit ? "일정이 수정되었습니다." : "새 일정이 등록되었습니다.");
@@ -1526,10 +1634,15 @@
           return;
         }
         const prev = [...liveEv.participants];
+        const memSnaps = snapshotMembersForRollback([me]);
+        ensureMemberBaseLastDate(me);
         liveEv.participants.push(me);
-        updateMemberLastParticipated(me, liveEv.date);
+        recomputeMemberLastParticipated(me);
         const saved = commitState();
-        if (!saved) liveEv.participants = prev;
+        if (!saved) {
+          liveEv.participants = prev;
+          restoreMembersSnapshot(memSnaps);
+        }
         openEventDetailModal(liveEv.id);
         refreshAllUI();
         if (saved) showToast("참여 신청이 완료되었습니다.");
@@ -1538,9 +1651,14 @@
         const liveEv = getLiveEvent();
         if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
         const prev = Array.isArray(liveEv.participants) ? [...liveEv.participants] : [];
+        const memSnaps = snapshotMembersForRollback([me]);
         liveEv.participants = prev.filter(x => x !== me);
+        revertMemberParticipation(me, liveEv.date, liveEv.id);
         const saved = commitState();
-        if (!saved) liveEv.participants = prev;
+        if (!saved) {
+          liveEv.participants = prev;
+          restoreMembersSnapshot(memSnaps);
+        }
         openEventDetailModal(liveEv.id);
         refreshAllUI();
         if (saved) showToast("참여가 취소되었습니다.");
@@ -1551,9 +1669,14 @@
           if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
           const target = btn.dataset.removeP;
           const prev = Array.isArray(liveEv.participants) ? [...liveEv.participants] : [];
+          const memSnaps = snapshotMembersForRollback([target]);
           liveEv.participants = prev.filter(x => x !== target);
+          revertMemberParticipation(target, liveEv.date, liveEv.id);
           const saved = commitState();
-          if (!saved) liveEv.participants = prev;
+          if (!saved) {
+            liveEv.participants = prev;
+            restoreMembersSnapshot(memSnaps);
+          }
           openEventDetailModal(liveEv.id);
           refreshAllUI();
         });
@@ -1574,10 +1697,15 @@
           return;
         }
         const prev = [...liveEv.participants];
+        const memSnaps = snapshotMembersForRollback([target]);
+        ensureMemberBaseLastDate(target);
         liveEv.participants.push(target);
-        updateMemberLastParticipated(target, liveEv.date);
+        recomputeMemberLastParticipated(target);
         const saved = commitState();
-        if (!saved) liveEv.participants = prev;
+        if (!saved) {
+          liveEv.participants = prev;
+          restoreMembersSnapshot(memSnaps);
+        }
         openEventDetailModal(liveEv.id);
         refreshAllUI();
         if (saved) showToast(`${target}님을 참여자로 추가했습니다.`);
@@ -1609,9 +1737,20 @@
       document.getElementById("evd-del")?.addEventListener("click", () => {
         const liveEv = getLiveEvent();
         if (!liveEv) { closeModal(); return; }
+        const prevEvents = [...state.events];
+        const prevCoop = state.coopAvailability ? { ...state.coopAvailability } : null;
+        const removedParticipants = Array.isArray(liveEv.participants) ? [...liveEv.participants] : [];
+        const memSnaps = snapshotMembersForRollback(removedParticipants);
         state.events = state.events.filter(x => x.id !== liveEv.id);
         if (state.coopAvailability) delete state.coopAvailability[liveEv.id];
-        commitState();
+        removedParticipants.forEach(p => revertMemberParticipation(p, liveEv.date, liveEv.id));
+        const saved = commitState();
+        if (!saved) {
+          state.events = prevEvents;
+          if (prevCoop !== null) state.coopAvailability = prevCoop;
+          restoreMembersSnapshot(memSnaps);
+          return;
+        }
         closeModal();
         refreshAllUI();
         showToast("일정이 삭제되었습니다.");
@@ -2438,15 +2577,27 @@
         e.preventDefault();
         const nick = document.getElementById("mf-nick").value.trim();
         const isAdm = document.getElementById("mf-admin").checked;
+        const newLastVal = document.getElementById("mf-last").value;
         const payload = {
           nickname: nick,
           password: document.getElementById("mf-pw").value.trim(),
           joinDate: document.getElementById("mf-join").value,
-          lastParticipatedDate: document.getElementById("mf-last").value,
+          lastParticipatedDate: newLastVal,
           adminMemo: document.getElementById("mf-memo").value.trim(),
           isAdmin: isAdm,
           adminPin: ""
         };
+        if (isEdit) {
+          if (newLastVal === (m.lastParticipatedDate || "")) {
+            if (Object.prototype.hasOwnProperty.call(m, "baseLastParticipatedDate")) {
+              payload.baseLastParticipatedDate = m.baseLastParticipatedDate;
+            }
+          } else {
+            payload.baseLastParticipatedDate = newLastVal;
+          }
+        } else {
+          payload.baseLastParticipatedDate = newLastVal;
+        }
         if (isEdit) {
           const idx = state.members.findIndex(x => x.nickname === m.nickname);
           if (idx >= 0) state.members[idx] = payload;
@@ -2695,8 +2846,12 @@
 
       document.getElementById("btn-reset-events")?.addEventListener("click", () => {
         confirmClear("일정 모두 비우기", "등록된 모든 일정(일협 가능일정 포함)을 삭제하고 0개로 만듭니다. 계속할까요?", () => {
+          const oldEvents = Array.isArray(state.events) ? [...state.events] : [];
           state.events = [];
           state.coopAvailability = {};
+          oldEvents.forEach(ev => {
+            (ev.participants || []).forEach(p => revertMemberParticipation(p, ev.date, ev.id));
+          });
           showToast("모든 일정이 0개로 초기화되었습니다.");
         });
       });
@@ -2721,8 +2876,12 @@
       });
       document.getElementById("btn-reset-both")?.addEventListener("click", () => {
         confirmClear("전체 데이터 초기화", "일정·게시판·출석체크·가능일정을 모두 삭제하고 0개로 시작합니다. 모임원 명단은 그대로 유지됩니다.", () => {
+          const oldEvents = Array.isArray(state.events) ? [...state.events] : [];
           state.events = [];
           state.coopAvailability = {};
+          oldEvents.forEach(ev => {
+            (ev.participants || []).forEach(p => revertMemberParticipation(p, ev.date, ev.id));
+          });
           state.boardPosts = [];
           state.attendance = {};
           state.availability = {};
@@ -2888,6 +3047,7 @@
           adminPin: "",
           joinDate: TODAY_ISO,
           lastParticipatedDate: "",
+          baseLastParticipatedDate: "",
           adminMemo: ""
         });
         commitState();
