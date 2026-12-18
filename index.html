@@ -165,10 +165,10 @@
         <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition-colors">로그인</button>
       </form>
 
-      <!-- Signup Form (invite code never revealed in public UI) -->
+      <!-- Signup Form (label strictly "초대 코드", zero hints) -->
       <form id="auth-signup-form" class="hidden space-y-3.5">
         <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1.5" for="signup-invite">초대 코드 (특정 번호)</label>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5" for="signup-invite">초대 코드</label>
           <div class="relative">
             <input id="signup-invite" type="password" inputmode="numeric" maxlength="10" placeholder="초대 코드 입력" class="w-full px-3.5 py-2.5 pr-11 rounded-xl border border-slate-200 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-indigo-400" />
             <button id="toggle-signup-invite" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 hover:text-slate-700" aria-label="초대 코드 보기">👁</button>
@@ -219,21 +219,36 @@
 
       <!-- 4 KPI Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div class="soft-card rounded-2xl p-4 sm:p-5">
-          <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">이번 달 모집중</span><span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm">🔥</span></div>
-          <div class="mt-3 flex items-baseline gap-1.5"><span id="kpi-recruiting" class="text-2xl font-extrabold text-emerald-600">0</span><span class="text-xs text-slate-500">건</span></div>
-        </div>
+        <!-- Requirement 1 & 3: Clickable "이번 달 모집중" card including unfilled coop -->
+        <button id="kpi-recruiting-card" type="button" class="soft-card rounded-2xl p-4 sm:p-5 text-left hover:border-emerald-400 hover:-translate-y-0.5 hover:shadow-md transition-all cursor-pointer group focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500 group-hover:text-emerald-700 transition-colors">이번 달 모집중</span>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm">🔥</span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-1.5">
+            <span id="kpi-recruiting" class="text-2xl font-extrabold text-emerald-600">0</span>
+            <span class="text-xs text-slate-500">건</span>
+          </div>
+          <div class="mt-1.5 flex items-center justify-between gap-1 text-[11px]">
+            <span id="kpi-recruiting-breakdown" class="font-semibold text-slate-500 truncate">일반 0 · 일협 0</span>
+            <span class="font-bold text-emerald-600 shrink-0 group-hover:translate-x-0.5 transition-transform">달력 보기 →</span>
+          </div>
+        </button>
+
         <div class="soft-card rounded-2xl p-4 sm:p-5">
           <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">이번 달 모집 완료</span><span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-sm">🎉</span></div>
           <div class="mt-3 flex items-baseline gap-1.5"><span id="kpi-closed" class="text-2xl font-extrabold text-slate-900">0</span><span class="text-xs text-slate-500">건</span></div>
+          <div class="mt-1.5 text-[11px] font-medium text-slate-400">확정된 일정 기준</div>
         </div>
         <div class="soft-card rounded-2xl p-4 sm:p-5">
           <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">이번 달 총 출석</span><span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm">✅</span></div>
           <div class="mt-3 flex items-baseline gap-1.5"><span id="kpi-total-att" class="text-2xl font-extrabold text-slate-900">0</span><span class="text-xs text-slate-500">회</span></div>
+          <div class="mt-1.5 text-[11px] font-medium text-slate-400">누적 출석체크 합계</div>
         </div>
         <div class="soft-card rounded-2xl p-4 sm:p-5">
           <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">내 출석 횟수</span><span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-sm">⭐</span></div>
           <div class="mt-3 flex items-baseline gap-1.5"><span id="kpi-my-att" class="text-2xl font-extrabold text-indigo-600">0</span><span class="text-xs text-slate-500">회 (<span id="kpi-my-name">-</span>)</span></div>
+          <div class="mt-1.5 text-[11px] font-medium text-slate-400">이번 달 내 기록</div>
         </div>
       </div>
 
@@ -285,8 +300,8 @@
             <div class="flex items-center bg-slate-100 p-1 rounded-xl gap-0.5">
               <button data-filter="all" type="button" class="sched-filter-btn">전체</button>
               <button data-filter="recruiting" type="button" class="sched-filter-btn">모집중</button>
-              <button data-filter="일협" type="button" class="sched-filter-btn">일협</button>
               <button data-filter="closed" type="button" class="sched-filter-btn">모집 완료</button>
+              <button data-filter="coop" type="button" class="sched-filter-btn">일협</button>
             </div>
             <div class="flex items-center bg-slate-100 p-1 rounded-xl gap-0.5">
               <button data-view="calendar" type="button" class="sched-view-btn">달력 보기</button>
@@ -297,7 +312,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 mb-3">
-          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>모집중</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>모집중 (인원 미달 일협 포함)</span>
           <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>일협</span>
           <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>모집 완료</span>
           <span class="text-slate-400">· 빈 날짜를 클릭하면 해당 날짜로 새 일정을 등록할 수 있습니다.</span>
@@ -322,7 +337,7 @@
               <span class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-extrabold">일정 협의 전용</span>
               <h3 class="text-lg font-extrabold text-slate-900">일협 모아보기</h3>
             </div>
-            <p class="text-xs text-slate-500">상태가 <strong>일협</strong>인 테마들만 모아봅니다. 기간 버튼을 누르면 설정된 날짜 범위 내 참여 멤버의 가능일정을 확인할 수 있습니다.</p>
+            <p class="text-xs text-slate-500">상태가 <strong>일협</strong>인 모임들만 모아봅니다. <strong>가능일정 보기</strong>를 누르면 설정된 기간 내 참여 멤버의 가능일정을 확인할 수 있습니다.</p>
           </div>
           <button id="sched-add-coop-btn" type="button" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-colors self-start sm:self-auto shrink-0">+ 일협 등록</button>
         </div>
@@ -385,7 +400,7 @@
             </div>
           </div>
 
-          <!-- V9: Time Slot Selection Sub-panel -->
+          <!-- Time Slot Selection Sub-panel -->
           <div id="avail-time-subpanel" class="hidden mb-4 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3 fade-in">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <span class="text-xs font-extrabold text-emerald-900">가능 시간대 선택 (선택 사항)</span>
@@ -540,8 +555,8 @@
       <div class="soft-card rounded-2xl p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-extrabold text-slate-900">1. 초대 코드(특정 번호) 설정</h3>
-            <p class="text-xs text-slate-500 mt-0.5">새 모임원이 아이디를 생성할 때 반드시 입력해야 하는 번호입니다.</p>
+            <h3 class="text-base font-extrabold text-slate-900">1. 초대 코드 설정</h3>
+            <p class="text-xs text-slate-500 mt-0.5">새 모임원이 아이디를 생성할 때 반드시 입력해야 하는 코드입니다.</p>
           </div>
           <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 self-start sm:self-auto">
             <span class="text-xs font-bold text-amber-800">현재 코드:</span>
@@ -615,7 +630,7 @@
       <div class="soft-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900">4. 데이터 관리</h3>
-          <p class="text-xs text-slate-500">초기 데모 상태(왕머리 / PIN 1234 / 초대 코드 0825)로 되돌립니다.</p>
+          <p class="text-xs text-slate-500">초기 데모 상태로 되돌립니다.</p>
         </div>
         <button id="sa-reset-data-btn" type="button" class="admin-ctrl px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-extrabold shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">데모 데이터 초기화</button>
       </div>
@@ -633,7 +648,7 @@
 
   <!-- Cover Lightbox -->
   <div id="lightboxModal" class="modal-backdrop fixed inset-0 z-[140] hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
-    <div class="relative max-w-4xl w-full flex flex-col items-center gap-3 fade-in" data-stop-prop="1">
+    <div class="relative max-w-4xl w-full flex flex-col items-center gap-3 fade-in">
       <button type="button" data-close-modal="lightboxModal" class="absolute top-2 right-2 w-9 h-9 rounded-full bg-white/90 text-slate-900 font-extrabold text-xl shadow-lg flex items-center justify-center">×</button>
       <img id="lightbox-img" src="" alt="커버 확대" class="max-h-[82vh] w-auto rounded-2xl shadow-2xl border border-white/20 object-contain" />
       <div id="lightbox-caption" class="text-sm font-bold text-white/90 text-center"></div>
@@ -783,17 +798,17 @@
           <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
             <button type="button" data-ef-status="recruiting" class="ef-status-btn py-2 rounded-lg text-xs font-extrabold transition-all">모집중</button>
             <button type="button" data-ef-status="closed" class="ef-status-btn py-2 rounded-lg text-xs font-extrabold transition-all">모집 완료</button>
-            <button type="button" data-ef-status="일협" class="ef-status-btn py-2 rounded-lg text-xs font-extrabold transition-all">일협</button>
+            <button type="button" data-ef-status="coop" class="ef-status-btn py-2 rounded-lg text-xs font-extrabold transition-all">일협</button>
           </div>
         </div>
 
-        <!-- Single Date -->
+        <!-- Single Date + Start Time (hidden when 일협) -->
         <div id="ef-single-date-wrap" class="grid grid-cols-2 gap-3">
           <div><label class="block text-xs font-bold text-slate-600 mb-1">날짜</label><input id="ef-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">시작 시간</label><input id="ef-start-time" type="time" required value="14:00" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">시작 시간</label><input id="ef-start-time" type="time" value="14:00" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
         </div>
 
-        <!-- Date Range (일협) -->
+        <!-- Date Range ONLY (일협: NO start time input!) -->
         <div id="ef-range-date-wrap" class="hidden p-3.5 rounded-2xl bg-violet-50/70 border border-violet-200 space-y-2.5">
           <div class="flex items-center justify-between">
             <label class="text-xs font-extrabold text-violet-900">모집 기간 (일협 가능 날짜 범위)</label>
@@ -803,7 +818,6 @@
             <div><label class="block text-[11px] font-bold text-violet-800 mb-1">시작일</label><input id="ef-start-date" type="date" class="w-full px-2.5 py-2 rounded-xl border border-violet-200 bg-white text-xs font-bold" /></div>
             <div><label class="block text-[11px] font-bold text-violet-800 mb-1">종료일</label><input id="ef-end-date" type="date" class="w-full px-2.5 py-2 rounded-xl border border-violet-200 bg-white text-xs font-bold" /></div>
           </div>
-          <div><label class="block text-[11px] font-bold text-violet-800 mb-1">희망 시작 시간 (참고용)</label><input id="ef-start-time-coop" type="time" value="19:00" class="w-full px-3 py-1.5 rounded-xl border border-violet-200 bg-white text-xs font-bold" /></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -811,7 +825,7 @@
           <div><label class="block text-xs font-bold text-slate-600 mb-1">매장 / 지점</label><input id="ef-location" type="text" required placeholder="예: 강남 키이스케이프" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
         </div>
 
-        <!-- Exact 1-min step duration input -->
+        <!-- Theme duration (1-min step). End-time preview box is hidden for 일협 -->
         <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-2.5">
           <div class="flex items-center justify-between gap-3">
             <label class="text-xs font-extrabold text-indigo-900" for="ef-duration">테마 시간 (분)</label>
@@ -832,11 +846,28 @@
           <div id="ef-end-time-box" class="px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs sm:text-sm font-extrabold text-indigo-700 text-center"></div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">최대 인원</label><input id="ef-max" type="number" min="1" max="12" value="4" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">작성자</label><input id="ef-author-display" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold" /></div>
+        <!-- Requirement 2: Min / Max participants + noMaxLimit checkbox -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-700">모집 인원 설정</span>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 cursor-pointer select-none">
+              <input id="ef-no-max" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+              <span>최대 인원 제한 없음 (무제한)</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1" for="ef-min">최소 인원</label>
+              <input id="ef-min" type="number" min="1" max="50" value="2" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-bold" />
+            </div>
+            <div id="ef-max-wrap">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1" for="ef-max">최대 인원</label>
+              <input id="ef-max" type="number" min="1" max="50" value="4" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-bold" />
+            </div>
+          </div>
         </div>
 
+        <div><label class="block text-xs font-bold text-slate-600 mb-1">작성자</label><input id="ef-author-display" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold" /></div>
         <div><label class="block text-xs font-bold text-slate-600 mb-1">메모 / 공지</label><textarea id="ef-memo" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 resize-none"></textarea></div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" data-close-modal="eventFormModal" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">취소</button>
@@ -869,7 +900,7 @@
 
       <div class="mb-5 space-y-2">
         <div class="flex flex-wrap items-center gap-2">
-          <button id="ed-coop-avail-btn" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold">📅 기간별 가능일정 보기</button>
+          <button id="ed-coop-avail-btn" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold">📅 가능일정 보기</button>
           <button id="ed-toggle-status-btn" type="button" class="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-extrabold border"></button>
           <button id="ed-edit-btn" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">수정</button>
           <button id="ed-delete-btn" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-extrabold">삭제</button>
@@ -1114,22 +1145,18 @@
 
   <!-- ==================== SCRIPT ==================== -->
   <script>
-    (function() {
+    document.addEventListener('DOMContentLoaded', function() {
       'use strict';
 
-      var DATA_KEY = 'keykeykey3_v9';
-      var SESSION_KEY = 'keykeykey3_session_v9';
+      var DATA_KEY = 'keykeykey3_v10';
+      var SESSION_KEY = 'keykeykey3_session_v10';
       var WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
+      var TODAY_STR = '2026-12-18';
 
-      function getTodayStr() {
-        var now = new Date();
-        return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-      }
       function getCurrentHHMM() {
         var now = new Date();
         return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
       }
-      var TODAY_STR = getTodayStr();
 
       var LOGO_FALLBACK_SVG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
@@ -1168,6 +1195,44 @@
           '<text x="600" y="458" text-anchor="middle" font-size="22" font-weight="700" fill="#FEF3C7" font-family="sans-serif">2026 CHRISTMAS SPECIAL EDITION</text>' +
           '</svg>'
         );
+      }
+
+      // Requirement 1 & 2 helpers
+      function isEventRecruiting(ev) {
+        if (!ev) return false;
+        if (ev.status === 'recruiting') return true;
+        if (ev.status === 'coop') {
+          return ev.noMaxLimit === true || ev.participants.length < Number(ev.maxParticipants || 0);
+        }
+        return false;
+      }
+
+      function eventOverlapsMonth(ev, prefix) {
+        if (ev.status === 'coop' && ev.startDate && ev.endDate) {
+          var y = Number(prefix.slice(0, 4));
+          var m = Number(prefix.slice(5, 7));
+          var mStart = prefix + '-01';
+          var mEnd = prefix + '-' + String(new Date(y, m, 0).getDate()).padStart(2, '0');
+          return ev.startDate <= mEnd && ev.endDate >= mStart;
+        }
+        return (ev.date || '').indexOf(prefix) === 0;
+      }
+
+      function formatHeadcount(ev, mode) {
+        var cur = ev.participants.length;
+        var minP = Math.max(1, Number(ev.minParticipants || 1));
+        var maxP = Math.max(minP, Number(ev.maxParticipants || minP));
+        var unlimited = ev.noMaxLimit === true;
+        if (mode === 'chip') {
+          return unlimited ? (cur + '/∞') : (cur + '/' + maxP);
+        }
+        if (unlimited) {
+          return '현재 ' + cur + '명 (최소 ' + minP + '명 · 제한 없음)';
+        }
+        if (minP === maxP) {
+          return cur + '/' + maxP + '명';
+        }
+        return '현재 ' + cur + '명 (' + minP + '~' + maxP + '명)';
       }
 
       function getDefaultState() {
@@ -1215,33 +1280,54 @@
           events: [
             {
               id: 'evt-1', date: '2026-12-06', startTime: '13:00', durationMinutes: 75,
-              title: '메모리 컴퍼니', location: '홍대 키이스케이프', maxParticipants: 4, status: 'closed', author: '왕머리',
+              title: '메모리 컴퍼니', location: '홍대 키이스케이프',
+              minParticipants: 3, maxParticipants: 4, noMaxLimit: false,
+              status: 'closed', author: '왕머리',
               memo: '15분 전 도착 필수!', participants: ['왕머리', '민지', '지훈', '서연']
             },
             {
               id: 'evt-2', date: '2026-12-12', startTime: '15:30', durationMinutes: 72,
-              title: '삐릿-뽀', location: '홍대 키이스케이프', maxParticipants: 4, status: 'closed', author: '민지',
+              title: '삐릿-뽀', location: '홍대 키이스케이프',
+              minParticipants: 2, maxParticipants: 4, noMaxLimit: false,
+              status: 'closed', author: '민지',
               memo: '활동성 보통, 편한 복장 추천!', participants: ['민지', '현우', '왕머리', '지훈']
             },
             {
               id: 'evt-3', date: '2026-12-20', startTime: '14:00', durationMinutes: 83,
-              title: '필름 바이 스티브', location: '강남 키이스케이프', maxParticipants: 4, status: 'recruiting', author: '민지',
-              memo: '1자리 남았어요!', participants: ['민지', '지훈', '왕머리']
+              title: '필름 바이 스티브', location: '강남 키이스케이프',
+              minParticipants: 2, maxParticipants: 3, noMaxLimit: false,
+              status: 'recruiting', author: '민지',
+              memo: '2~3인 소수정예 모집 중이에요!', participants: ['민지', '지훈']
             },
             {
-              id: 'evt-4', date: '2026-12-30', startDate: '2026-12-30', endDate: '2027-01-28', startTime: '19:00', durationMinutes: 75,
-              title: 'US (어스)', location: '홍대 키이스케이프', maxParticipants: 4, status: '일협', author: '왕머리',
-              memo: '12월 30일 ~ 1월 28일 사이로 날짜 조율 중인 일협 테마입니다.', participants: ['왕머리', '민지', '서연']
+              id: 'evt-4', date: '2026-12-27', startTime: '16:00', durationMinutes: 120,
+              title: '연말 보드게임 번개', location: '강남 보드게임 카페',
+              minParticipants: 2, maxParticipants: 4, noMaxLimit: true,
+              status: 'recruiting', author: '왕머리',
+              memo: '인원 제한 없이 편하게 놀아요!', participants: ['왕머리', '서연', '현우']
             },
             {
-              id: 'evt-5', date: '2026-12-22', startDate: '2026-12-22', endDate: '2026-12-31', startTime: '19:30', durationMinutes: 90,
-              title: '월야애담', location: '건대 단편선', maxParticipants: 4, status: '일협', author: '지훈',
-              memo: '가능일정 맞춰보고 예약할게요!', participants: ['지훈', '현우', '서연']
+              id: 'evt-5', date: '2026-12-30', startDate: '2026-12-30', endDate: '2027-01-28',
+              startTime: '', durationMinutes: 75,
+              title: 'US (어스)', location: '홍대 키이스케이프',
+              minParticipants: 2, maxParticipants: 4, noMaxLimit: false,
+              status: 'coop', author: '왕머리',
+              memo: '12월 30일 ~ 1월 28일 사이로 날짜 조율 중인 일협 테마입니다.',
+              participants: ['왕머리', '민지', '서연']
+            },
+            {
+              id: 'evt-6', date: '2026-12-22', startDate: '2026-12-22', endDate: '2026-12-31',
+              startTime: '', durationMinutes: 90,
+              title: '월야애담', location: '건대 단편선',
+              minParticipants: 2, maxParticipants: 4, noMaxLimit: false,
+              status: 'coop', author: '지훈',
+              memo: '가능일정 맞춰보고 예약할게요!',
+              participants: ['지훈', '현우']
             }
           ],
           coopGroups: [
             { id: 'cg-1', name: 'US(어스) 조율', startDate: '2026-12-30', endDate: '2027-01-28', members: ['왕머리', '민지', '서연'] },
-            { id: 'cg-2', name: '월야애담 조율', startDate: '2026-12-22', endDate: '2026-12-31', members: ['지훈', '현우', '서연'] }
+            { id: 'cg-2', name: '월야애담 조율', startDate: '2026-12-22', endDate: '2026-12-31', members: ['지훈', '현우'] }
           ],
           attendance: {
             '2026-12-02': [{ name: '왕머리', time: '09:05' }, { name: '민지', time: '10:12' }],
@@ -1311,6 +1397,18 @@
         return '하루종일';
       }
 
+      function normalizeEvent(ev) {
+        var status = ev.status === '일협' ? 'coop' : (ev.status || 'recruiting');
+        var minP = Math.max(1, Number(ev.minParticipants || 2));
+        var maxP = Math.max(minP, Number(ev.maxParticipants || 4));
+        return Object.assign({}, ev, {
+          status: status,
+          minParticipants: minP,
+          maxParticipants: maxP,
+          noMaxLimit: ev.noMaxLimit === true
+        });
+      }
+
       function loadState() {
         var d = getDefaultState();
         try {
@@ -1323,7 +1421,7 @@
             admins: Array.isArray(p.admins) && p.admins.length ? p.admins : d.admins,
             members: Array.isArray(p.members) && p.members.length ? p.members : d.members,
             covers: Array.isArray(p.covers) && p.covers.length ? p.covers : d.covers,
-            events: Array.isArray(p.events) ? p.events : d.events,
+            events: Array.isArray(p.events) ? p.events.map(normalizeEvent) : d.events,
             coopGroups: Array.isArray(p.coopGroups) ? p.coopGroups : d.coopGroups,
             attendance: (p.attendance && typeof p.attendance === 'object') ? p.attendance : d.attendance,
             availability: (p.availability && typeof p.availability === 'object') ? p.availability : d.availability
@@ -1366,7 +1464,7 @@
         } catch (e) {}
       }
 
-      // App Runtime State
+      // Runtime State
       var state = loadState();
       var session = loadSession();
       var adminModeActive = false;
@@ -1452,12 +1550,15 @@
         return { endTime: hh + ':' + mm, dayOffset: dayOffset };
       }
       function formatTimeRange(ev, compact) {
+        if (ev.status === 'coop') {
+          return ev.durationMinutes ? (ev.durationMinutes + '분 테마 · 시간 협의') : '시간 협의';
+        }
         var r = calculateEndTime(ev.startTime, ev.durationMinutes);
         if (compact) return ev.startTime + '~' + r.endTime + (r.dayOffset > 0 ? '+' : '');
         return ev.startTime + '~' + r.endTime + (r.dayOffset > 0 ? ' (+' + r.dayOffset + '일)' : '') + ' (' + ev.durationMinutes + '분)';
       }
       function formatEventDateLabel(ev) {
-        if (ev.status === '일협' && ev.startDate && ev.endDate) return ev.startDate + ' ~ ' + ev.endDate;
+        if (ev.status === 'coop' && ev.startDate && ev.endDate) return ev.startDate + ' ~ ' + ev.endDate;
         return ev.date || ev.startDate || '';
       }
       function formatKoreanDateWithDay(dateStr) {
@@ -1541,7 +1642,7 @@
 
       function getStatusMeta(status) {
         if (status === 'recruiting') return { label: '모집중', badgeCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', pillCls: 'bg-emerald-50 hover:bg-emerald-100 border-emerald-200 text-emerald-800', countCls: 'text-emerald-600' };
-        if (status === '일협') return { label: '일협', badgeCls: 'bg-violet-50 text-violet-700 border-violet-200', pillCls: 'bg-violet-50 hover:bg-violet-100 border-violet-200 text-violet-800', countCls: 'text-violet-600' };
+        if (status === 'coop') return { label: '일협', badgeCls: 'bg-violet-50 text-violet-700 border-violet-200', pillCls: 'bg-violet-50 hover:bg-violet-100 border-violet-200 text-violet-800', countCls: 'text-violet-600' };
         return { label: '모집 완료', badgeCls: 'bg-slate-100 text-slate-600 border-slate-200', pillCls: 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-600', countCls: 'text-slate-500' };
       }
 
@@ -1790,7 +1891,11 @@
         });
 
         var prefix = monthPrefix();
-        var monthEvents = state.events.filter(function(e) { return (e.date || '').indexOf(prefix) === 0; });
+        var monthEvents = state.events.filter(function(e) { return eventOverlapsMonth(e, prefix); });
+        var recNormal = monthEvents.filter(function(e) { return e.status === 'recruiting'; }).length;
+        var recCoop = monthEvents.filter(function(e) { return e.status === 'coop' && isEventRecruiting(e); }).length;
+        var totalRec = recNormal + recCoop;
+
         var totalAtt = 0;
         Object.keys(state.attendance).forEach(function(d) {
           if (d.indexOf(prefix) === 0) totalAtt += state.attendance[d].length;
@@ -1799,7 +1904,8 @@
         var myRank = ranking.find(function(r) { return r.name === session.currentUser; });
         var todayRecs = getTodayAttendanceRecords();
 
-        $('kpi-recruiting').textContent = monthEvents.filter(function(e) { return e.status === 'recruiting'; }).length;
+        $('kpi-recruiting').textContent = totalRec;
+        $('kpi-recruiting-breakdown').textContent = '일반 ' + recNormal + ' · 일협 ' + recCoop;
         $('kpi-closed').textContent = monthEvents.filter(function(e) { return e.status === 'closed'; }).length;
         $('kpi-total-att').textContent = totalAtt;
         $('kpi-my-att').textContent = myRank ? myRank.count : 0;
@@ -1824,10 +1930,10 @@
                   '<span class="text-xs font-bold text-slate-500">' + esc(formatEventDateLabel(ev)) + '</span>' +
                 '</div>' +
                 '<div class="font-extrabold text-sm text-slate-900 truncate">' + esc(ev.title) + '</div>' +
-                '<div class="text-xs text-slate-500 mt-0.5 truncate">' + esc(ev.location) + ' · <span class="font-bold text-indigo-600">' + formatTimeRange(ev, false) + '</span></div>' +
+                '<div class="text-xs text-slate-500 mt-0.5 truncate">' + esc(ev.location) + ' · <span class="font-bold text-indigo-600">' + esc(formatTimeRange(ev, false)) + '</span></div>' +
               '</div>' +
               '<div class="text-right shrink-0">' +
-                '<div class="text-xs font-extrabold ' + st.countCls + '">' + ev.participants.length + '/' + ev.maxParticipants + '명</div>' +
+                '<div class="text-xs font-extrabold ' + st.countCls + '">' + esc(formatHeadcount(ev, 'chip')) + '</div>' +
                 '<div class="text-[11px] text-slate-400 mt-0.5">작성: ' + esc(ev.author) + '</div>' +
               '</div>';
             btn.addEventListener('click', function() { openEventDetail(ev.id); });
@@ -1863,7 +1969,11 @@
 
         var calWrap = $('schedule-calendar-wrapper');
         var listWrap = $('schedule-list-wrapper');
-        var filtered = state.events.filter(function(ev) { return scheduleFilter === 'all' || ev.status === scheduleFilter; });
+        var filtered = state.events.filter(function(ev) {
+          if (scheduleFilter === 'all') return true;
+          if (scheduleFilter === 'recruiting') return isEventRecruiting(ev);
+          return ev.status === scheduleFilter;
+        });
 
         if (scheduleView === 'calendar') {
           calWrap.classList.remove('hidden'); listWrap.classList.add('hidden');
@@ -1891,8 +2001,8 @@
               var listEl = document.createElement('div');
               listEl.className = 'space-y-1';
               var dayEvents = filtered.filter(function(e) {
-                return e.status === '일협' ? (e.startDate || e.date) === dateStr : e.date === dateStr;
-              }).sort(function(a, b) { return a.startTime.localeCompare(b.startTime); });
+                return e.status === 'coop' ? (e.startDate || e.date) === dateStr : e.date === dateStr;
+              }).sort(function(a, b) { return (a.startTime || '99:99').localeCompare(b.startTime || '99:99'); });
 
               dayEvents.forEach(function(ev) {
                 var st = getStatusMeta(ev.status);
@@ -1901,8 +2011,8 @@
                 pill.className = 'w-full text-left px-1.5 py-1 rounded-lg border text-[10px] sm:text-[11px] leading-tight ' + st.pillCls;
                 pill.innerHTML = '<div class="font-extrabold truncate">' + esc(ev.title) + '</div>' +
                   '<div class="opacity-85 flex items-center justify-between gap-1 mt-0.5"><span class="truncate">' +
-                  (ev.status === '일협' && ev.endDate ? '~' + ev.endDate.slice(5) : formatTimeRange(ev, true)) +
-                  '</span><span class="font-bold shrink-0">' + ev.participants.length + '/' + ev.maxParticipants + '</span></div>';
+                  (ev.status === 'coop' && ev.endDate ? ('~' + ev.endDate.slice(5)) : esc(formatTimeRange(ev, true))) +
+                  '</span><span class="font-bold shrink-0">' + esc(formatHeadcount(ev, 'chip')) + '</span></div>';
                 pill.addEventListener('click', function(e) { e.stopPropagation(); openEventDetail(ev.id); });
                 listEl.appendChild(pill);
               });
@@ -1916,7 +2026,7 @@
           listWrap.innerHTML = '';
           var list = filtered.slice().sort(function(a, b) { return (a.date || a.startDate || '').localeCompare(b.date || b.startDate || ''); });
           if (list.length === 0) {
-            listWrap.innerHTML = '<div class="text-sm text-slate-400 text-center py-10">일정이 없습니다.</div>';
+            listWrap.innerHTML = '<div class="text-sm text-slate-400 text-center py-10">조건에 맞는 일정이 없습니다.</div>';
           } else {
             list.forEach(function(ev) {
               var st = getStatusMeta(ev.status);
@@ -1925,8 +2035,8 @@
               row.className = 'w-full text-left p-4 rounded-2xl border border-slate-200 hover:border-indigo-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
               row.innerHTML = '<div><div class="flex items-center gap-2 mb-1"><span class="px-2 py-0.5 rounded-full text-xs font-bold border ' + st.badgeCls + '">' + st.label + '</span><span class="text-xs font-bold text-slate-500">' + esc(formatEventDateLabel(ev)) + '</span></div>' +
                 '<div class="text-base font-extrabold text-slate-900">' + esc(ev.title) + '</div>' +
-                '<div class="text-xs text-slate-600">' + esc(ev.location) + ' · <span class="font-bold text-indigo-600">' + formatTimeRange(ev, false) + '</span></div></div>' +
-                '<div class="text-sm font-extrabold ' + st.countCls + '">' + ev.participants.length + '/' + ev.maxParticipants + '명</div>';
+                '<div class="text-xs text-slate-600">' + esc(ev.location) + ' · <span class="font-bold text-indigo-600">' + esc(formatTimeRange(ev, false)) + '</span></div></div>' +
+                '<div class="text-sm font-extrabold ' + st.countCls + '">' + esc(formatHeadcount(ev, 'full')) + '</div>';
               row.addEventListener('click', function() { openEventDetail(ev.id); });
               listWrap.appendChild(row);
             });
@@ -1936,7 +2046,7 @@
         // 일협 모아보기
         var coopEl = $('schedule-coop-list');
         coopEl.innerHTML = '';
-        var coopEvents = state.events.filter(function(e) { return e.status === '일협'; })
+        var coopEvents = state.events.filter(function(e) { return e.status === 'coop'; })
           .sort(function(a, b) { return (a.startDate || a.date).localeCompare(b.startDate || b.date); });
         if (coopEvents.length === 0) {
           coopEl.innerHTML = '<div class="col-span-full text-sm text-slate-400 text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200">등록된 일협 일정이 없습니다. [+ 일협 등록] 버튼을 눌러 추가해 보세요.</div>';
@@ -1944,22 +2054,27 @@
           coopEvents.forEach(function(ev) {
             var sd = ev.startDate || ev.date;
             var ed = ev.endDate || ev.date;
+            var openBadge = isEventRecruiting(ev)
+              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">모집중</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-extrabold">정원 완료</span>';
             var card = document.createElement('div');
             card.className = 'rounded-2xl border border-violet-200/80 bg-violet-50/25 p-4 flex flex-col justify-between gap-3 hover:border-violet-400 transition-colors';
             card.innerHTML =
               '<div class="space-y-2">' +
                 '<div class="flex items-center justify-between gap-2">' +
-                  '<span class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 border border-violet-200 text-[11px] font-extrabold">일협</span>' +
-                  '<span class="text-xs font-extrabold text-violet-700 bg-white border border-violet-200 px-2 py-0.5 rounded-full">' + ev.participants.length + ' / ' + ev.maxParticipants + '명</span>' +
+                  '<div class="flex items-center gap-1.5"><span class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 border border-violet-200 text-[11px] font-extrabold">일협</span>' + openBadge + '</div>' +
+                  '<span class="text-[11px] font-extrabold text-violet-700 bg-white border border-violet-200 px-2 py-0.5 rounded-full">' + esc(formatHeadcount(ev, 'chip')) + '</span>' +
                 '</div>' +
                 '<div><h4 class="text-base font-extrabold text-slate-900">' + esc(ev.title) + '</h4>' +
-                '<p class="text-xs font-medium text-slate-500 mt-0.5">📍 ' + esc(ev.location) + ' · ' + formatTimeRange(ev, true) + '</p></div>' +
+                '<p class="text-xs font-medium text-slate-500 mt-0.5">📍 ' + esc(ev.location) + ' · ' + esc(ev.durationMinutes) + '분</p>' +
+                '<p class="text-[11px] font-bold text-violet-700 mt-1">📅 ' + esc(sd) + ' ~ ' + esc(ed) + '</p></div>' +
+                '<div class="text-[11px] text-slate-600 font-semibold">' + esc(formatHeadcount(ev, 'full')) + '</div>' +
                 '<div class="flex flex-wrap gap-1 pt-0.5">' + ev.participants.map(function(p) {
                   return '<span class="px-2 py-0.5 rounded-md bg-white border border-violet-100 text-[11px] font-bold text-slate-700">' + esc(p) + '</span>';
                 }).join('') + '</div>' +
               '</div>' +
               '<div class="pt-2.5 border-t border-violet-100 flex items-center gap-2">' +
-                '<button type="button" data-coop-avail="' + esc(ev.id) + '" class="flex-1 px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold transition-colors text-center">📅 ' + esc(sd) + ' ~ ' + esc(ed) + '</button>' +
+                '<button type="button" data-coop-avail="' + esc(ev.id) + '" class="flex-1 px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold transition-colors text-center">가능일정 보기</button>' +
                 '<button type="button" data-coop-detail="' + esc(ev.id) + '" class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold">상세</button>' +
               '</div>';
             card.querySelector('[data-coop-avail]').addEventListener('click', function() { openCoopAvailModal(ev.id); });
@@ -1970,21 +2085,31 @@
       }
 
       // ==================== EVENT FORM MODAL ====================
+      function syncNoMaxUI() {
+        var unlimited = $('ef-no-max').checked;
+        $('ef-max-wrap').classList.toggle('hidden', unlimited);
+        $('ef-max').disabled = unlimited;
+        $('ef-max').required = !unlimited;
+      }
+
       function setEventFormStatus(status) {
         $('ef-status').value = status;
-        var isCoop = status === '일협';
+        var isCoop = status === 'coop';
+        // Requirement 4: Hide start time AND auto end-time card completely for 일협
         $('ef-single-date-wrap').classList.toggle('hidden', isCoop);
         $('ef-range-date-wrap').classList.toggle('hidden', !isCoop);
+        $('ef-end-time-box').classList.toggle('hidden', isCoop);
         document.querySelectorAll('.ef-status-btn').forEach(function(btn) {
           var s = btn.dataset.efStatus;
           if (s === status) {
             btn.className = 'ef-status-btn py-2 rounded-lg text-xs font-extrabold shadow-sm text-white ' +
-              (s === 'recruiting' ? 'bg-emerald-600' : s === '일협' ? 'bg-violet-600' : 'bg-slate-700');
+              (s === 'recruiting' ? 'bg-emerald-600' : s === 'coop' ? 'bg-violet-600' : 'bg-slate-700');
           } else {
             btn.className = 'ef-status-btn py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70';
           }
         });
         if (isCoop) updateRangeBadge();
+        else updateLiveEndTimePreview();
       }
       function updateRangeBadge() {
         var sd = $('ef-start-date').value;
@@ -1999,7 +2124,7 @@
         var s = $('ef-start-time').value || '14:00';
         var d = Number($('ef-duration').value) || 0;
         var r = calculateEndTime(s, d);
-        $('ef-end-time-box').textContent = s + ' 시작 + ' + d + '분 테마 → ' + r.endTime + ' 종료' + (r.dayOffset > 0 ? ' (+' + r.dayOffset + '일)' : '');
+        $('ef-end-time-box').textContent = s + ' 시작 + ' + d + '분 → ' + r.endTime + ' 종료' + (r.dayOffset > 0 ? ' (+' + r.dayOffset + '일)' : '');
         document.querySelectorAll('.dur-chip').forEach(function(btn) {
           var val = Number(btn.dataset.dur);
           btn.className = val === d
@@ -2020,16 +2145,17 @@
           $('ef-start-date').value = ev.startDate || ev.date || TODAY_STR;
           $('ef-end-date').value = ev.endDate || ev.date || TODAY_STR;
           $('ef-start-time').value = ev.startTime || '14:00';
-          $('ef-start-time-coop').value = ev.startTime || '19:00';
           $('ef-duration').value = ev.durationMinutes || 75;
+          $('ef-min').value = ev.minParticipants || 2;
           $('ef-max').value = ev.maxParticipants || 4;
+          $('ef-no-max').checked = ev.noMaxLimit === true;
           $('ef-author-display').value = ev.author;
           $('ef-memo').value = ev.memo || '';
           setEventFormStatus(ev.status);
         } else {
           var baseDate = prefillDate || TODAY_STR;
           var st = prefillStatus || 'recruiting';
-          $('event-form-title').textContent = st === '일협' ? '새 일협 일정 등록' : '새 방탈출 일정 등록';
+          $('event-form-title').textContent = st === 'coop' ? '새 일협 일정 등록' : '새 방탈출 일정 등록';
           $('ef-submit-btn').textContent = '일정 등록하기';
           $('ef-id').value = '';
           $('ef-title').value = '';
@@ -2038,13 +2164,15 @@
           $('ef-start-date').value = baseDate;
           $('ef-end-date').value = addDays(baseDate, 14);
           $('ef-start-time').value = '14:00';
-          $('ef-start-time-coop').value = '19:00';
           $('ef-duration').value = 75;
+          $('ef-min').value = 2;
           $('ef-max').value = 4;
+          $('ef-no-max').checked = false;
           $('ef-author-display').value = session.currentUser;
           $('ef-memo').value = '';
           setEventFormStatus(st);
         }
+        syncNoMaxUI();
         updateLiveEndTimePreview();
         openModal('eventFormModal');
       }
@@ -2053,23 +2181,32 @@
         var id = $('ef-id').value;
         var status = $('ef-status').value;
         var dateVal = $('ef-date').value || TODAY_STR;
-        var startDate, endDate;
-        if (status === '일협') {
+        var startDate, endDate, startTime = '';
+        if (status === 'coop') {
           startDate = $('ef-start-date').value;
           endDate = $('ef-end-date').value;
           if (!startDate || !endDate) { showToast('일협 시작일과 종료일을 모두 선택해 주세요.'); return; }
           if (endDate < startDate) { showToast('종료일은 시작일보다 빠를 수 없습니다.'); return; }
           dateVal = startDate;
+          startTime = '';
+        } else {
+          startTime = $('ef-start-time').value || '14:00';
         }
+        var noMaxLimit = $('ef-no-max').checked;
+        var minP = Math.max(1, Math.min(50, Number($('ef-min').value) || 2));
+        var maxP = noMaxLimit ? minP : Math.max(minP, Math.min(50, Number($('ef-max').value) || minP));
+
         var payload = {
           title: $('ef-title').value.trim(),
           location: $('ef-location').value.trim(),
           date: dateVal,
           startDate: startDate,
           endDate: endDate,
-          startTime: $('ef-start-time').value,
+          startTime: startTime,
           durationMinutes: Math.max(1, Math.min(300, Number($('ef-duration').value) || 60)),
-          maxParticipants: Math.max(1, Math.min(12, Number($('ef-max').value) || 4)),
+          minParticipants: minP,
+          maxParticipants: maxP,
+          noMaxLimit: noMaxLimit,
           status: status,
           memo: $('ef-memo').value.trim()
         };
@@ -2103,7 +2240,7 @@
         $('ed-time-range').textContent = formatTimeRange(ev, false);
         $('ed-memo').textContent = ev.memo || '';
         $('ed-memo').classList.toggle('hidden', !ev.memo);
-        $('ed-coop-avail-btn').classList.toggle('hidden', ev.status !== '일협');
+        $('ed-coop-avail-btn').classList.toggle('hidden', ev.status !== 'coop');
 
         var toggleBtn = $('ed-toggle-status-btn');
         if (canManage) {
@@ -2124,7 +2261,7 @@
           $('ed-permission-helper').textContent = '일정 작성자(' + ev.author + ') 또는 활성화된 관리자만 상태를 변경할 수 있습니다.';
         }
 
-        $('ed-count-badge').textContent = ev.participants.length + ' / ' + ev.maxParticipants + '명';
+        $('ed-count-badge').textContent = formatHeadcount(ev, 'full');
         var pListEl = $('ed-participants-list');
         pListEl.innerHTML = '';
         ev.participants.forEach(function(pName, idx) {
@@ -2155,11 +2292,12 @@
         });
 
         var already = ev.participants.indexOf(session.currentUser) !== -1;
+        var isFull = !ev.noMaxLimit && ev.participants.length >= Number(ev.maxParticipants || 0);
         var joinBtn = $('ed-join-btn');
         if (already) {
           joinBtn.disabled = true; joinBtn.textContent = '이미 참여 신청됨';
           joinBtn.className = 'w-full py-2.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed';
-        } else if (!adminModeActive && (ev.status === 'closed' || ev.participants.length >= ev.maxParticipants)) {
+        } else if (!adminModeActive && (ev.status === 'closed' || isFull)) {
           joinBtn.disabled = true; joinBtn.textContent = ev.status === 'closed' ? '마감된 일정입니다' : '정원이 가득 찼습니다';
           joinBtn.className = 'w-full py-2.5 rounded-xl bg-slate-200 text-slate-400 text-xs font-bold cursor-not-allowed';
         } else {
@@ -2881,409 +3019,416 @@
       }
 
       // ==================== BIND ALL STATIC EVENTS ====================
-      document.addEventListener('DOMContentLoaded', function() {
-        // Numeric filters
-        ['login-pw', 'signup-pw', 'signup-pw-confirm', 'ap-input', 'ma-cur-pw', 'ma-new-pw', 'aa-promote-pin', 'aa-new-pw', 'aa-new-pin', 'ea-pin', 'mm-pw'].forEach(function(id) {
-          var el = $(id); if (el) el.addEventListener('input', function() { digitsOnly(el, 4); });
-        });
-        ['signup-invite', 'sa-invite-input'].forEach(function(id) {
-          var el = $(id); if (el) el.addEventListener('input', function() { digitsOnly(el, 10); });
-        });
-
-        // Auth events
-        $('auth-tab-login').addEventListener('click', function() { switchAuthTab('login'); });
-        $('auth-tab-signup').addEventListener('click', function() { switchAuthTab('signup'); });
-        $('auth-login-form').addEventListener('submit', handleLogin);
-        $('auth-signup-form').addEventListener('submit', handleSignup);
-        $('toggle-login-pw').addEventListener('click', function() { $('login-pw').type = $('login-pw').type === 'password' ? 'text' : 'password'; });
-        $('toggle-signup-invite').addEventListener('click', function() { $('signup-invite').type = $('signup-invite').type === 'password' ? 'text' : 'password'; });
-
-        // Header events
-        $('brand-btn').addEventListener('click', function() { if (session.currentUser) switchTab('home'); });
-        $('header-user-chip').addEventListener('click', function() {
-          if (!session.currentUser) return;
-          $('ma-avatar').textContent = session.currentUser.charAt(0);
-          $('ma-name').textContent = session.currentUser;
-          $('ma-role').textContent = isCurrentUserAdmin() ? '관리자 계정' : '일반 모임원';
-          $('ma-cur-pw').value = ''; $('ma-new-pw').value = '';
-          openModal('myAccountModal');
-        });
-        $('admin-mode-btn').addEventListener('click', openAdminPinModal);
-        $('admin-deactivate-btn').addEventListener('click', function() { adminModeActive = false; inviteVisible = false; renderAppShell(); showToast('관리자 모드가 해제되었습니다.'); });
-        $('header-logout-btn').addEventListener('click', logout);
-        $('ma-logout-btn').addEventListener('click', logout);
-
-        // Nav tabs
-        document.querySelectorAll('#primary-nav .nav-btn').forEach(function(btn) {
-          btn.addEventListener('click', function() { switchTab(btn.dataset.tab); });
-        });
-        document.querySelectorAll('[data-go-tab]').forEach(function(btn) {
-          btn.addEventListener('click', function() { switchTab(btn.dataset.goTab); });
-        });
-        document.querySelectorAll('[data-month-delta]').forEach(function(btn) {
-          btn.addEventListener('click', function() { changeMonth(Number(btn.dataset.monthDelta)); });
-        });
-
-        // Home events
-        $('home-cover-img').addEventListener('click', function() {
-          var cover = getDisplayedCover();
-          setCoverImg($('lightbox-img'), cover);
-          $('lightbox-caption').textContent = cover.captionTitle || cover.title;
-          openModal('lightboxModal');
-        });
-        $('home-add-event-btn').addEventListener('click', function() { openEventFormModal(null, null, 'recruiting'); });
-        $('home-go-schedule-btn').addEventListener('click', function() { switchTab('schedule'); });
-
-        // Schedule events
-        $('sched-today-btn').addEventListener('click', function() { currentYear = 2026; currentMonth = 12; renderAll(); });
-        $('sched-add-event-btn').addEventListener('click', function() { openEventFormModal(null, null, 'recruiting'); });
-        $('sched-add-coop-btn').addEventListener('click', function() { openEventFormModal(null, null, '일협'); });
-        document.querySelectorAll('.sched-filter-btn').forEach(function(btn) {
-          btn.addEventListener('click', function() { scheduleFilter = btn.dataset.filter; renderSchedule(); });
-        });
-        document.querySelectorAll('.sched-view-btn').forEach(function(btn) {
-          btn.addEventListener('click', function() { scheduleView = btn.dataset.view; renderSchedule(); });
-        });
-
-        // Event Form Modal
-        document.querySelectorAll('.ef-status-btn').forEach(function(btn) {
-          btn.addEventListener('click', function() { setEventFormStatus(btn.dataset.efStatus); });
-        });
-        document.querySelectorAll('.dur-chip').forEach(function(btn) {
-          btn.addEventListener('click', function() { $('ef-duration').value = btn.dataset.dur; updateLiveEndTimePreview(); });
-        });
-        $('ef-duration').addEventListener('input', updateLiveEndTimePreview);
-        $('ef-start-time').addEventListener('input', updateLiveEndTimePreview);
-        $('ef-start-time-coop').addEventListener('input', function() { $('ef-start-time').value = this.value; updateLiveEndTimePreview(); });
-        $('ef-start-date').addEventListener('input', updateRangeBadge);
-        $('ef-end-date').addEventListener('input', updateRangeBadge);
-        $('event-form').addEventListener('submit', handleEventFormSubmit);
-
-        // Event Detail Modal
-        $('ed-coop-avail-btn').addEventListener('click', function() { var id = activeEventId; closeModal('eventDetailModal'); if (id) openCoopAvailModal(id); });
-        $('ed-toggle-status-btn').addEventListener('click', function() {
-          var ev = state.events.find(function(e) { return e.id === activeEventId; });
-          if (!ev || (!adminModeActive && session.currentUser !== ev.author)) return;
-          ev.status = ev.status === 'closed' ? 'recruiting' : 'closed';
-          saveState(); renderAll(); openEventDetail(ev.id);
-          showToast(ev.status === 'closed' ? '모집이 마감되었습니다.' : '다시 모집중으로 열렸습니다.');
-        });
-        $('ed-edit-btn').addEventListener('click', function() { closeModal('eventDetailModal'); openEventFormModal(activeEventId); });
-        $('ed-delete-btn').addEventListener('click', function() {
-          var ev = state.events.find(function(e) { return e.id === activeEventId; });
-          if (!ev) return;
-          openConfirm('일정 삭제', '"' + ev.title + '" 일정을 삭제할까요?', function() {
-            state.events = state.events.filter(function(e) { return e.id !== ev.id; });
-            saveState(); closeModal('eventDetailModal'); renderAll(); showToast('일정이 삭제되었습니다.');
-          });
-        });
-        $('ed-join-btn').addEventListener('click', function() {
-          var ev = state.events.find(function(e) { return e.id === activeEventId; });
-          if (!ev || ev.participants.indexOf(session.currentUser) !== -1) return;
-          ev.participants.push(session.currentUser);
-          saveState(); renderAll(); openEventDetail(ev.id); showToast('참여 신청이 완료되었습니다!');
-        });
-        $('ed-admin-add-btn').addEventListener('click', function() {
-          if (!adminModeActive) return;
-          var ev = state.events.find(function(e) { return e.id === activeEventId; });
-          var name = $('ed-admin-add-name').value.trim() || $('ed-admin-add-select').value;
-          if (!ev || !name || ev.participants.indexOf(name) !== -1) return;
-          ev.participants.push(name); $('ed-admin-add-name').value = '';
-          saveState(); renderAll(); openEventDetail(ev.id); showToast('[관리자] ' + name + '님 추가 완료');
-        });
-
-        // Availability events
-        $('avail-scope-all').addEventListener('click', function() { availScope = 'all'; renderAvailability(); });
-        $('avail-scope-group').addEventListener('click', function() {
-          availScope = 'group';
-          if (!activeCoopGroupId && state.coopGroups.length > 0) activeCoopGroupId = state.coopGroups[0].id;
-          renderAvailability();
-        });
-        $('avail-add-group-btn').addEventListener('click', function() { openCoopGroupModal(null); });
-        $('avail-member-select').addEventListener('change', function() { availTargetUser = this.value; renderAvailability(); });
-        document.querySelectorAll('.avail-mode-btn').forEach(function(btn) {
-          btn.addEventListener('click', function() { availMode = btn.dataset.mode; renderAvailability(); });
-        });
-        $('avail-slot-after12').addEventListener('click', function() {
-          availSelectedSlot = availSelectedSlot === 'after12' ? null : 'after12';
-          if (availSelectedSlot) { availMemoDraft = ''; $('avail-memo-input').value = ''; }
-          syncAvailTimeSubpanelUI(); renderAvailability();
-        });
-        $('avail-slot-after18').addEventListener('click', function() {
-          availSelectedSlot = availSelectedSlot === 'after18' ? null : 'after18';
-          if (availSelectedSlot) { availMemoDraft = ''; $('avail-memo-input').value = ''; }
-          syncAvailTimeSubpanelUI(); renderAvailability();
-        });
-        $('avail-memo-input').addEventListener('input', function() {
-          availMemoDraft = this.value;
-          if (availMemoDraft.trim() && availSelectedSlot) { availSelectedSlot = null; syncAvailTimeSubpanelUI(); }
-        });
-
-        // Availability Date Modal
-        $('adm-slot-after12').addEventListener('click', function() { modalTimeDraft.adm.slot = modalTimeDraft.adm.slot === 'after12' ? null : 'after12'; if (modalTimeDraft.adm.slot) modalTimeDraft.adm.memo = ''; syncModalTimeUI('adm'); });
-        $('adm-slot-after18').addEventListener('click', function() { modalTimeDraft.adm.slot = modalTimeDraft.adm.slot === 'after18' ? null : 'after18'; if (modalTimeDraft.adm.slot) modalTimeDraft.adm.memo = ''; syncModalTimeUI('adm'); });
-        $('adm-memo-input').addEventListener('input', function() { modalTimeDraft.adm.memo = this.value; if (this.value.trim()) { modalTimeDraft.adm.slot = null; syncModalTimeUI('adm'); } });
-        ['o', 'x', 'clear'].forEach(function(k) {
-          $('adm-set-' + k + '-btn').addEventListener('click', function() {
-            var target = adminModeActive ? availTargetUser : session.currentUser;
-            if (!state.availability[activeAvailModalDate]) state.availability[activeAvailModalDate] = {};
-            if (k === 'clear') delete state.availability[activeAvailModalDate][target];
-            else if (k === 'x') state.availability[activeAvailModalDate][target] = { status: 'X', timeSlot: 'all', memo: '' };
-            else {
-              var memo = (modalTimeDraft.adm.memo || '').trim();
-              state.availability[activeAvailModalDate][target] = { status: 'O', timeSlot: memo ? 'memo' : (modalTimeDraft.adm.slot || 'all'), memo: memo };
-            }
-            saveState(); renderAvailability(); openAvailDateModal(activeAvailModalDate);
-          });
-        });
-
-        // Coop Avail Modal
-        $('cam-prev-btn').addEventListener('click', function() { activeCoopAvailDate = addDays(activeCoopAvailDate, -1); renderCoopAvailModal(); });
-        $('cam-next-btn').addEventListener('click', function() { activeCoopAvailDate = addDays(activeCoopAvailDate, 1); renderCoopAvailModal(); });
-        $('cam-slot-after12').addEventListener('click', function() { modalTimeDraft.cam.slot = modalTimeDraft.cam.slot === 'after12' ? null : 'after12'; if (modalTimeDraft.cam.slot) modalTimeDraft.cam.memo = ''; syncModalTimeUI('cam'); });
-        $('cam-slot-after18').addEventListener('click', function() { modalTimeDraft.cam.slot = modalTimeDraft.cam.slot === 'after18' ? null : 'after18'; if (modalTimeDraft.cam.slot) modalTimeDraft.cam.memo = ''; syncModalTimeUI('cam'); });
-        $('cam-memo-input').addEventListener('input', function() { modalTimeDraft.cam.memo = this.value; if (this.value.trim()) { modalTimeDraft.cam.slot = null; syncModalTimeUI('cam'); } });
-        ['o', 'x', 'clear'].forEach(function(k) {
-          $('cam-set-' + k + '-btn').addEventListener('click', function() {
-            if (!state.availability[activeCoopAvailDate]) state.availability[activeCoopAvailDate] = {};
-            if (k === 'clear') delete state.availability[activeCoopAvailDate][session.currentUser];
-            else if (k === 'x') state.availability[activeCoopAvailDate][session.currentUser] = { status: 'X', timeSlot: 'all', memo: '' };
-            else {
-              var memo = (modalTimeDraft.cam.memo || '').trim();
-              state.availability[activeCoopAvailDate][session.currentUser] = { status: 'O', timeSlot: memo ? 'memo' : (modalTimeDraft.cam.slot || 'all'), memo: memo };
-            }
-            saveState(); renderCoopAvailModal(); renderAvailability();
-          });
-        });
-
-        // Coop Group Modal
-        $('cgm-check-all').addEventListener('click', function() { document.querySelectorAll('.cgm-cb').forEach(function(c) { c.checked = true; }); });
-        $('cgm-check-none').addEventListener('click', function() { document.querySelectorAll('.cgm-cb').forEach(function(c) { c.checked = false; }); });
-        $('coop-group-form').addEventListener('submit', function(e) {
-          e.preventDefault();
-          var id = $('cgm-id').value;
-          var members = Array.prototype.slice.call(document.querySelectorAll('.cgm-cb:checked')).map(function(c) { return c.value; });
-          if (members.length === 0) { showToast('대상 모임원을 1명 이상 선택해 주세요.'); return; }
-          var payload = { name: $('cgm-name').value.trim(), startDate: $('cgm-start').value, endDate: $('cgm-end').value, members: members };
-          if (id) { var g = state.coopGroups.find(function(x) { return x.id === id; }); if (g) Object.assign(g, payload); }
-          else { var ng = Object.assign({ id: 'cg-' + Date.now() }, payload); state.coopGroups.push(ng); activeCoopGroupId = ng.id; availScope = 'group'; }
-          saveState(); closeModal('coopGroupModal'); renderAvailability(); showToast('일협 그룹이 저장되었습니다.');
-        });
-
-        // Attendance modal admin add
-        $('att-admin-add-btn').addEventListener('click', function() {
-          if (!adminModeActive) return;
-          var name = $('att-admin-input').value.trim(); if (!name) return;
-          if (!state.attendance[activeAttendanceDate]) state.attendance[activeAttendanceDate] = [];
-          if (!state.attendance[activeAttendanceDate].some(function(r) { return r.name === name; })) {
-            state.attendance[activeAttendanceDate].push({ name: name, time: getCurrentHHMM() });
-          }
-          $('att-admin-input').value = ''; saveState(); renderAttendanceModalContent(); renderAll();
-        });
-
-        // Admin PIN modal
-        $('ap-submit-btn').addEventListener('click', function() {
-          var pin = $('ap-input').value.trim();
-          var adminObj = state.admins.find(function(a) { return a.name === session.currentUser; });
-          if (!adminObj || pin !== adminObj.pin) {
-            $('ap-error').textContent = 'PIN 번호가 일치하지 않습니다.';
-            $('ap-error').classList.remove('hidden');
-            return;
-          }
-          adminModeActive = true; closeModal('adminPinModal'); renderAppShell(); showToast('관리자 모드가 활성화되었습니다!');
-        });
-        $('ap-input').addEventListener('keydown', function(e) { if (e.key === 'Enter') $('ap-submit-btn').click(); });
-
-        // My password change
-        $('my-pw-form').addEventListener('submit', function(e) {
-          e.preventDefault();
-          var member = state.members.find(function(m) { return m.name === session.currentUser; });
-          if (!member) return;
-          if ($('ma-cur-pw').value.trim() !== member.password) { showToast('현재 비밀번호가 일치하지 않습니다.'); return; }
-          var next = $('ma-new-pw').value.trim();
-          if (!/^\d{4}$/.test(next)) { showToast('새 비밀번호는 숫자 4자리여야 합니다.'); return; }
-          member.password = next; saveState(); closeModal('myAccountModal'); showToast('로그인 비밀번호가 변경되었습니다.');
-        });
-
-        // Members tab events
-        $('btn-add-member').addEventListener('click', function() { openMemberModal(null); });
-        $('member-search-input').addEventListener('input', renderMembersTab);
-        $('btn-add-admin').addEventListener('click', function() {
-          if (!adminModeActive) return;
-          var nonAdmins = state.members.filter(function(m) { return !isAdminName(m.name); });
-          $('aa-select-member').innerHTML = nonAdmins.length
-            ? nonAdmins.map(function(m) { return '<option value="' + esc(m.name) + '">' + esc(m.name) + '</option>'; }).join('')
-            : '<option value="">승격 가능한 일반 모임원 없음</option>';
-          $('aa-promote-pin').value = ''; $('aa-new-name').value = ''; $('aa-new-pw').value = ''; $('aa-new-pin').value = '';
-          $('aa-form-promote').classList.toggle('hidden', !nonAdmins.length);
-          $('aa-form-create').classList.toggle('hidden', !!nonAdmins.length);
-          openModal('addAdminModal');
-        });
-        $('aa-tab-promote').addEventListener('click', function() {
-          $('aa-form-promote').classList.remove('hidden'); $('aa-form-create').classList.add('hidden');
-          $('aa-tab-promote').className = 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-amber-700 shadow-sm';
-          $('aa-tab-create').className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500';
-        });
-        $('aa-tab-create').addEventListener('click', function() {
-          $('aa-form-promote').classList.add('hidden'); $('aa-form-create').classList.remove('hidden');
-          $('aa-tab-create').className = 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-amber-700 shadow-sm';
-          $('aa-tab-promote').className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500';
-        });
-        $('aa-form-promote').addEventListener('submit', function(e) {
-          e.preventDefault();
-          var name = $('aa-select-member').value; var pin = $('aa-promote-pin').value.trim();
-          if (!name || !/^\d{4}$/.test(pin)) { showToast('PIN은 숫자 4자리로 입력해 주세요.'); return; }
-          var m = state.members.find(function(x) { return x.name === name; }); if (!m) return;
-          m.isAdmin = true; if (!isAdminName(name)) state.admins.push({ name: name, pin: pin });
-          saveState(); closeModal('addAdminModal'); renderMembersTab(); showToast(name + '님이 관리자로 승격되었습니다!');
-        });
-        $('aa-form-create').addEventListener('submit', function(e) {
-          e.preventDefault();
-          var name = $('aa-new-name').value.trim(); var pw = $('aa-new-pw').value.trim(); var pin = $('aa-new-pin').value.trim();
-          if (!name || !/^\d{4}$/.test(pw) || !/^\d{4}$/.test(pin)) { showToast('비밀번호와 PIN은 모두 숫자 4자리여야 합니다.'); return; }
-          if (state.members.some(function(m) { return m.name === name; })) { showToast('이미 존재하는 닉네임입니다.'); return; }
-          state.members.push({ name: name, password: pw, isAdmin: true }); state.admins.push({ name: name, pin: pin });
-          saveState(); closeModal('addAdminModal'); renderMembersTab(); showToast('새 관리자 ' + name + '님이 추가되었습니다!');
-        });
-        $('edit-admin-form').addEventListener('submit', function(e) {
-          e.preventDefault();
-          var oldName = $('ea-old-name').value; var newName = $('ea-name').value.trim(); var pin = $('ea-pin').value.trim();
-          if (!newName || !/^\d{4}$/.test(pin)) { showToast('PIN은 숫자 4자리로 입력해 주세요.'); return; }
-          if (newName !== oldName && state.members.some(function(m) { return m.name === newName; })) { showToast('이미 사용 중인 닉네임입니다.'); return; }
-          var a = state.admins.find(function(x) { return x.name === oldName; }); if (a) { a.name = newName; a.pin = pin; }
-          var m = state.members.find(function(x) { return x.name === oldName; }); if (m) m.name = newName;
-          if (oldName !== newName) renameMemberGlobally(oldName, newName);
-          saveState(); closeModal('editAdminModal'); renderAppShell(); showToast('관리자 정보가 수정되었습니다.');
-        });
-        $('member-form').addEventListener('submit', function(e) {
-          e.preventDefault();
-          var oldName = $('mm-old-name').value; var newName = $('mm-name').value.trim(); var pw = $('mm-pw').value.trim();
-          if (!newName) return;
-          if (oldName) {
-            if (newName !== oldName && state.members.some(function(m) { return m.name === newName; })) { showToast('이미 사용 중인 닉네임입니다.'); return; }
-            var m = state.members.find(function(x) { return x.name === oldName; }); if (!m) return;
-            m.name = newName; if (/^\d{4}$/.test(pw)) m.password = pw;
-            if (oldName !== newName) renameMemberGlobally(oldName, newName);
-            showToast('모임원 정보가 수정되었습니다.');
-          } else {
-            if (!/^\d{4}$/.test(pw)) { showToast('비밀번호는 숫자 4자리로 입력해 주세요.'); return; }
-            if (state.members.some(function(m) { return m.name === newName; })) { showToast('이미 존재하는 닉네임입니다.'); return; }
-            state.members.push({ name: newName, password: pw, isAdmin: false });
-            showToast('새 모임원이 추가되었습니다.');
-          }
-          saveState(); closeModal('memberModal'); renderAppShell();
-        });
-        $('dm-confirm-btn').addEventListener('click', function() {
-          var name = pendingDeleteMemberName; if (!name) return;
-          state.members = state.members.filter(function(m) { return m.name !== name; });
-          state.admins = state.admins.filter(function(a) { return a.name !== name; });
-          if ($('dm-cascade').checked) {
-            state.events.forEach(function(ev) { ev.participants = ev.participants.filter(function(p) { return p !== name; }); });
-            state.coopGroups.forEach(function(g) { g.members = g.members.filter(function(n) { return n !== name; }); });
-            Object.keys(state.attendance).forEach(function(d) { state.attendance[d] = state.attendance[d].filter(function(r) { return r.name !== name; }); });
-            Object.keys(state.availability).forEach(function(d) { delete state.availability[d][name]; });
-          }
-          pendingDeleteMemberName = null; saveState(); closeModal('deleteMemberModal'); renderAppShell(); showToast(name + '님이 삭제되었습니다.');
-        });
-
-        // Site admin events
-        $('sa-toggle-invite-btn').addEventListener('click', function() { if (!adminModeActive) return; inviteVisible = !inviteVisible; renderSiteAdminTab(); });
-        $('sa-save-invite-btn').addEventListener('click', function() {
-          if (!adminModeActive) return;
-          var val = $('sa-invite-input').value.trim();
-          if (!/^\d{2,10}$/.test(val)) { showToast('초대 코드는 숫자 2~10자리로 입력해 주세요.'); return; }
-          state.siteConfig.inviteCode = val; $('sa-invite-input').value = '';
-          saveState(); renderSiteAdminTab(); showToast('초대 코드가 변경되었습니다.');
-        });
-        $('sa-logo-url').addEventListener('input', previewLogoInput);
-        $('sa-logo-file').addEventListener('change', function(e) {
-          if (!adminModeActive) return;
-          var f = e.target.files && e.target.files[0]; if (!f) return;
-          compressImageFile(f, 256, 0.85, function(dataUrl) { $('sa-logo-url').value = dataUrl; previewLogoInput(); });
-        });
-        $('sa-save-brand-btn').addEventListener('click', function() {
-          if (!adminModeActive) return;
-          state.siteConfig.siteName = $('sa-site-name').value.trim() || 'keykeykey3';
-          state.siteConfig.subtitle = $('sa-site-subtitle').value.trim() || '키키키 방탈출 모임';
-          state.siteConfig.logoUrl = $('sa-logo-url').value.trim() || '10396.jpg';
-          saveState(); applyBranding(); showToast('상단 로고 및 사이트 정보가 저장되었습니다.');
-        });
-        $('sa-reset-logo-btn').addEventListener('click', function() { if (!adminModeActive) return; $('sa-logo-url').value = '10396.jpg'; $('sa-save-brand-btn').click(); });
-        $('sa-add-cover-btn').addEventListener('click', function() { openCoverEditModal(null); });
-        $('sa-cap-title').addEventListener('input', updateLiveCaptionPreview);
-        $('sa-cap-text').addEventListener('input', updateLiveCaptionPreview);
-        $('sa-save-cap-btn').addEventListener('click', function() {
-          if (!adminModeActive) return;
-          var active = getPinnedCover();
-          active.captionTitle = $('sa-cap-title').value.trim();
-          active.captionText = $('sa-cap-text').value.trim();
-          saveState(); renderHome(); renderSiteAdminTab(); showToast('홈 커버 아래 글이 저장되었습니다.');
-        });
-        $('sa-reset-data-btn').addEventListener('click', function() {
-          if (!adminModeActive) return;
-          openConfirm('데모 데이터 초기화', '모든 데이터가 초기 데모 상태(왕머리 / PIN 1234 / 초대 코드 0825)로 초기화됩니다.', function() {
-            state = getDefaultState(); session.currentUser = '왕머리'; adminModeActive = false;
-            saveState(); saveSession(true); renderAppShell(); showToast('데모 데이터로 초기화되었습니다.');
-          });
-        });
-
-        // Cover edit modal
-        $('ce-image').addEventListener('input', function() {
-          var fb = getCoverFallbackSvg('xmas');
-          var prev = $('ce-img-prev'); prev.onerror = function() { prev.onerror = null; prev.src = fb; };
-          prev.src = this.value.trim() || fb;
-        });
-        $('ce-image-file').addEventListener('change', function(e) {
-          var f = e.target.files && e.target.files[0]; if (!f) return;
-          compressImageFile(f, 1000, 0.82, function(dataUrl) {
-            $('ce-image').value = dataUrl;
-            $('ce-img-prev').src = dataUrl;
-          });
-        });
-        $('cover-edit-form').addEventListener('submit', function(e) {
-          e.preventDefault();
-          var id = $('ce-id').value;
-          var payload = {
-            title: $('ce-name').value.trim(), targetDate: $('ce-target').value,
-            startDate: $('ce-start').value, endDate: $('ce-end').value,
-            captionTitle: $('ce-cap-title').value.trim(), captionText: $('ce-cap-text').value.trim(),
-            imageUrl: $('ce-image').value.trim(), theme: 'xmas'
-          };
-          if (id) { var c = state.covers.find(function(x) { return x.id === id; }); if (c) Object.assign(c, payload); }
-          else { state.covers.push(Object.assign({ id: 'cover_' + Date.now(), pinned: false }, payload)); }
-          saveState(); closeModal('coverEditModal'); renderHome(); renderSiteAdminTab(); showToast('시즌 커버가 저장되었습니다.');
-        });
-
-        // Rename participant & generic confirm
-        $('rename-part-submit-btn').addEventListener('click', function() {
-          var ev = state.events.find(function(e) { return e.id === activeEventId; });
-          var next = $('rename-part-input').value.trim();
-          if (!ev || !next || pendingRenameIdx === null) return;
-          ev.participants[pendingRenameIdx] = next; pendingRenameIdx = null;
-          saveState(); closeModal('renameParticipantModal'); renderAll(); openEventDetail(ev.id);
-        });
-        $('confirm-ok-btn').addEventListener('click', function() {
-          if (typeof pendingConfirmCallback === 'function') { pendingConfirmCallback(); pendingConfirmCallback = null; }
-          closeModal('confirmModal');
-        });
-
-        // Close modal buttons & Escape
-        document.querySelectorAll('[data-close-modal]').forEach(function(btn) {
-          btn.addEventListener('click', function() { closeModal(btn.dataset.closeModal); });
-        });
-        $('lightboxModal').addEventListener('click', function(e) {
-          if (e.target === $('lightboxModal')) closeModal('lightboxModal');
-        });
-        document.addEventListener('keydown', function(e) {
-          if (e.key === 'Escape') {
-            ['lightboxModal', 'myAccountModal', 'adminPinModal', 'addAdminModal', 'editAdminModal', 'memberModal', 'deleteMemberModal', 'eventFormModal', 'eventDetailModal', 'coopAvailModal', 'availDateModal', 'coopGroupModal', 'attendanceModal', 'coverEditModal', 'renameParticipantModal', 'confirmModal'].forEach(closeModal);
-          }
-        });
-
-        // Initial render
-        renderAppShell();
+      // Numeric filters
+      ['login-pw', 'signup-pw', 'signup-pw-confirm', 'ap-input', 'ma-cur-pw', 'ma-new-pw', 'aa-promote-pin', 'aa-new-pw', 'aa-new-pin', 'ea-pin', 'mm-pw'].forEach(function(id) {
+        var el = $(id); if (el) el.addEventListener('input', function() { digitsOnly(el, 4); });
       });
-    })();
+      ['signup-invite', 'sa-invite-input'].forEach(function(id) {
+        var el = $(id); if (el) el.addEventListener('input', function() { digitsOnly(el, 10); });
+      });
+
+      // Auth events
+      $('auth-tab-login').addEventListener('click', function() { switchAuthTab('login'); });
+      $('auth-tab-signup').addEventListener('click', function() { switchAuthTab('signup'); });
+      $('auth-login-form').addEventListener('submit', handleLogin);
+      $('auth-signup-form').addEventListener('submit', handleSignup);
+      $('toggle-login-pw').addEventListener('click', function() { $('login-pw').type = $('login-pw').type === 'password' ? 'text' : 'password'; });
+      $('toggle-signup-invite').addEventListener('click', function() { $('signup-invite').type = $('signup-invite').type === 'password' ? 'text' : 'password'; });
+
+      // Header events
+      $('brand-btn').addEventListener('click', function() { if (session.currentUser) switchTab('home'); });
+      $('header-user-chip').addEventListener('click', function() {
+        if (!session.currentUser) return;
+        $('ma-avatar').textContent = session.currentUser.charAt(0);
+        $('ma-name').textContent = session.currentUser;
+        $('ma-role').textContent = isCurrentUserAdmin() ? '관리자 계정' : '일반 모임원';
+        $('ma-cur-pw').value = ''; $('ma-new-pw').value = '';
+        openModal('myAccountModal');
+      });
+      $('admin-mode-btn').addEventListener('click', openAdminPinModal);
+      $('admin-deactivate-btn').addEventListener('click', function() { adminModeActive = false; inviteVisible = false; renderAppShell(); showToast('관리자 모드가 해제되었습니다.'); });
+      $('header-logout-btn').addEventListener('click', logout);
+      $('ma-logout-btn').addEventListener('click', logout);
+
+      // Nav tabs
+      document.querySelectorAll('#primary-nav .nav-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() { switchTab(btn.dataset.tab); });
+      });
+      document.querySelectorAll('[data-go-tab]').forEach(function(btn) {
+        btn.addEventListener('click', function() { switchTab(btn.dataset.goTab); });
+      });
+      document.querySelectorAll('[data-month-delta]').forEach(function(btn) {
+        btn.addEventListener('click', function() { changeMonth(Number(btn.dataset.monthDelta)); });
+      });
+
+      // Home events
+      $('home-cover-img').addEventListener('click', function() {
+        var cover = getDisplayedCover();
+        setCoverImg($('lightbox-img'), cover);
+        $('lightbox-caption').textContent = cover.captionTitle || cover.title;
+        openModal('lightboxModal');
+      });
+      $('home-add-event-btn').addEventListener('click', function() { openEventFormModal(null, null, 'recruiting'); });
+      $('home-go-schedule-btn').addEventListener('click', function() { switchTab('schedule'); });
+      // Requirement 3: Clickable "이번 달 모집중" KPI card
+      $('kpi-recruiting-card').addEventListener('click', function() {
+        scheduleView = 'calendar';
+        scheduleFilter = 'recruiting';
+        switchTab('schedule');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Schedule events
+      $('sched-today-btn').addEventListener('click', function() { currentYear = 2026; currentMonth = 12; renderAll(); });
+      $('sched-add-event-btn').addEventListener('click', function() { openEventFormModal(null, null, 'recruiting'); });
+      $('sched-add-coop-btn').addEventListener('click', function() { openEventFormModal(null, null, 'coop'); });
+      document.querySelectorAll('.sched-filter-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() { scheduleFilter = btn.dataset.filter; renderSchedule(); });
+      });
+      document.querySelectorAll('.sched-view-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() { scheduleView = btn.dataset.view; renderSchedule(); });
+      });
+
+      // Event Form Modal
+      document.querySelectorAll('.ef-status-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() { setEventFormStatus(btn.dataset.efStatus); });
+      });
+      document.querySelectorAll('.dur-chip').forEach(function(btn) {
+        btn.addEventListener('click', function() { $('ef-duration').value = btn.dataset.dur; updateLiveEndTimePreview(); });
+      });
+      $('ef-duration').addEventListener('input', updateLiveEndTimePreview);
+      $('ef-start-time').addEventListener('input', updateLiveEndTimePreview);
+      $('ef-start-date').addEventListener('input', updateRangeBadge);
+      $('ef-end-date').addEventListener('input', updateRangeBadge);
+      $('ef-no-max').addEventListener('change', syncNoMaxUI);
+      $('event-form').addEventListener('submit', handleEventFormSubmit);
+
+      // Event Detail Modal
+      $('ed-coop-avail-btn').addEventListener('click', function() { var id = activeEventId; closeModal('eventDetailModal'); if (id) openCoopAvailModal(id); });
+      $('ed-toggle-status-btn').addEventListener('click', function() {
+        var ev = state.events.find(function(e) { return e.id === activeEventId; });
+        if (!ev || (!adminModeActive && session.currentUser !== ev.author)) return;
+        ev.status = ev.status === 'closed' ? 'recruiting' : 'closed';
+        saveState(); renderAll(); openEventDetail(ev.id);
+        showToast(ev.status === 'closed' ? '모집이 마감되었습니다.' : '다시 모집중으로 열렸습니다.');
+      });
+      $('ed-edit-btn').addEventListener('click', function() { closeModal('eventDetailModal'); openEventFormModal(activeEventId); });
+      $('ed-delete-btn').addEventListener('click', function() {
+        var ev = state.events.find(function(e) { return e.id === activeEventId; });
+        if (!ev) return;
+        openConfirm('일정 삭제', '"' + ev.title + '" 일정을 삭제할까요?', function() {
+          state.events = state.events.filter(function(e) { return e.id !== ev.id; });
+          saveState(); closeModal('eventDetailModal'); renderAll(); showToast('일정이 삭제되었습니다.');
+        });
+      });
+      $('ed-join-btn').addEventListener('click', function() {
+        var ev = state.events.find(function(e) { return e.id === activeEventId; });
+        if (!ev || ev.participants.indexOf(session.currentUser) !== -1) return;
+        var isFull = !ev.noMaxLimit && ev.participants.length >= Number(ev.maxParticipants || 0);
+        if (!adminModeActive && (ev.status === 'closed' || isFull)) return;
+        ev.participants.push(session.currentUser);
+        saveState(); renderAll(); openEventDetail(ev.id); showToast('참여 신청이 완료되었습니다!');
+      });
+      $('ed-admin-add-btn').addEventListener('click', function() {
+        if (!adminModeActive) return;
+        var ev = state.events.find(function(e) { return e.id === activeEventId; });
+        var name = $('ed-admin-add-name').value.trim() || $('ed-admin-add-select').value;
+        if (!ev || !name || ev.participants.indexOf(name) !== -1) return;
+        ev.participants.push(name); $('ed-admin-add-name').value = '';
+        saveState(); renderAll(); openEventDetail(ev.id); showToast('[관리자] ' + name + '님 추가 완료');
+      });
+
+      // Availability events
+      $('avail-scope-all').addEventListener('click', function() { availScope = 'all'; renderAvailability(); });
+      $('avail-scope-group').addEventListener('click', function() {
+        availScope = 'group';
+        if (!activeCoopGroupId && state.coopGroups.length > 0) activeCoopGroupId = state.coopGroups[0].id;
+        renderAvailability();
+      });
+      $('avail-add-group-btn').addEventListener('click', function() { openCoopGroupModal(null); });
+      $('avail-member-select').addEventListener('change', function() { availTargetUser = this.value; renderAvailability(); });
+      document.querySelectorAll('.avail-mode-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() { availMode = btn.dataset.mode; renderAvailability(); });
+      });
+      $('avail-slot-after12').addEventListener('click', function() {
+        availSelectedSlot = availSelectedSlot === 'after12' ? null : 'after12';
+        if (availSelectedSlot) { availMemoDraft = ''; $('avail-memo-input').value = ''; }
+        syncAvailTimeSubpanelUI(); renderAvailability();
+      });
+      $('avail-slot-after18').addEventListener('click', function() {
+        availSelectedSlot = availSelectedSlot === 'after18' ? null : 'after18';
+        if (availSelectedSlot) { availMemoDraft = ''; $('avail-memo-input').value = ''; }
+        syncAvailTimeSubpanelUI(); renderAvailability();
+      });
+      $('avail-memo-input').addEventListener('input', function() {
+        availMemoDraft = this.value;
+        if (availMemoDraft.trim() && availSelectedSlot) { availSelectedSlot = null; syncAvailTimeSubpanelUI(); }
+      });
+
+      // Availability Date Modal
+      $('adm-slot-after12').addEventListener('click', function() { modalTimeDraft.adm.slot = modalTimeDraft.adm.slot === 'after12' ? null : 'after12'; if (modalTimeDraft.adm.slot) modalTimeDraft.adm.memo = ''; syncModalTimeUI('adm'); });
+      $('adm-slot-after18').addEventListener('click', function() { modalTimeDraft.adm.slot = modalTimeDraft.adm.slot === 'after18' ? null : 'after18'; if (modalTimeDraft.adm.slot) modalTimeDraft.adm.memo = ''; syncModalTimeUI('adm'); });
+      $('adm-memo-input').addEventListener('input', function() { modalTimeDraft.adm.memo = this.value; if (this.value.trim()) { modalTimeDraft.adm.slot = null; syncModalTimeUI('adm'); } });
+      ['o', 'x', 'clear'].forEach(function(k) {
+        $('adm-set-' + k + '-btn').addEventListener('click', function() {
+          var target = adminModeActive ? availTargetUser : session.currentUser;
+          if (!state.availability[activeAvailModalDate]) state.availability[activeAvailModalDate] = {};
+          if (k === 'clear') delete state.availability[activeAvailModalDate][target];
+          else if (k === 'x') state.availability[activeAvailModalDate][target] = { status: 'X', timeSlot: 'all', memo: '' };
+          else {
+            var memo = (modalTimeDraft.adm.memo || '').trim();
+            state.availability[activeAvailModalDate][target] = { status: 'O', timeSlot: memo ? 'memo' : (modalTimeDraft.adm.slot || 'all'), memo: memo };
+          }
+          saveState(); renderAvailability(); openAvailDateModal(activeAvailModalDate);
+        });
+      });
+
+      // Coop Avail Modal
+      $('cam-prev-btn').addEventListener('click', function() { activeCoopAvailDate = addDays(activeCoopAvailDate, -1); renderCoopAvailModal(); });
+      $('cam-next-btn').addEventListener('click', function() { activeCoopAvailDate = addDays(activeCoopAvailDate, 1); renderCoopAvailModal(); });
+      $('cam-slot-after12').addEventListener('click', function() { modalTimeDraft.cam.slot = modalTimeDraft.cam.slot === 'after12' ? null : 'after12'; if (modalTimeDraft.cam.slot) modalTimeDraft.cam.memo = ''; syncModalTimeUI('cam'); });
+      $('cam-slot-after18').addEventListener('click', function() { modalTimeDraft.cam.slot = modalTimeDraft.cam.slot === 'after18' ? null : 'after18'; if (modalTimeDraft.cam.slot) modalTimeDraft.cam.memo = ''; syncModalTimeUI('cam'); });
+      $('cam-memo-input').addEventListener('input', function() { modalTimeDraft.cam.memo = this.value; if (this.value.trim()) { modalTimeDraft.cam.slot = null; syncModalTimeUI('cam'); } });
+      ['o', 'x', 'clear'].forEach(function(k) {
+        $('cam-set-' + k + '-btn').addEventListener('click', function() {
+          if (!state.availability[activeCoopAvailDate]) state.availability[activeCoopAvailDate] = {};
+          if (k === 'clear') delete state.availability[activeCoopAvailDate][session.currentUser];
+          else if (k === 'x') state.availability[activeCoopAvailDate][session.currentUser] = { status: 'X', timeSlot: 'all', memo: '' };
+          else {
+            var memo = (modalTimeDraft.cam.memo || '').trim();
+            state.availability[activeCoopAvailDate][session.currentUser] = { status: 'O', timeSlot: memo ? 'memo' : (modalTimeDraft.cam.slot || 'all'), memo: memo };
+          }
+          saveState(); renderCoopAvailModal(); renderAvailability();
+        });
+      });
+
+      // Coop Group Modal
+      $('cgm-check-all').addEventListener('click', function() { document.querySelectorAll('.cgm-cb').forEach(function(c) { c.checked = true; }); });
+      $('cgm-check-none').addEventListener('click', function() { document.querySelectorAll('.cgm-cb').forEach(function(c) { c.checked = false; }); });
+      $('coop-group-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var id = $('cgm-id').value;
+        var members = Array.prototype.slice.call(document.querySelectorAll('.cgm-cb:checked')).map(function(c) { return c.value; });
+        if (members.length === 0) { showToast('대상 모임원을 1명 이상 선택해 주세요.'); return; }
+        var payload = { name: $('cgm-name').value.trim(), startDate: $('cgm-start').value, endDate: $('cgm-end').value, members: members };
+        if (id) { var g = state.coopGroups.find(function(x) { return x.id === id; }); if (g) Object.assign(g, payload); }
+        else { var ng = Object.assign({ id: 'cg-' + Date.now() }, payload); state.coopGroups.push(ng); activeCoopGroupId = ng.id; availScope = 'group'; }
+        saveState(); closeModal('coopGroupModal'); renderAvailability(); showToast('일협 그룹이 저장되었습니다.');
+      });
+
+      // Attendance modal admin add
+      $('att-admin-add-btn').addEventListener('click', function() {
+        if (!adminModeActive) return;
+        var name = $('att-admin-input').value.trim(); if (!name) return;
+        if (!state.attendance[activeAttendanceDate]) state.attendance[activeAttendanceDate] = [];
+        if (!state.attendance[activeAttendanceDate].some(function(r) { return r.name === name; })) {
+          state.attendance[activeAttendanceDate].push({ name: name, time: getCurrentHHMM() });
+        }
+        $('att-admin-input').value = ''; saveState(); renderAttendanceModalContent(); renderAll();
+      });
+
+      // Admin PIN modal
+      $('ap-submit-btn').addEventListener('click', function() {
+        var pin = $('ap-input').value.trim();
+        var adminObj = state.admins.find(function(a) { return a.name === session.currentUser; });
+        if (!adminObj || pin !== adminObj.pin) {
+          $('ap-error').textContent = 'PIN 번호가 일치하지 않습니다.';
+          $('ap-error').classList.remove('hidden');
+          return;
+        }
+        adminModeActive = true; closeModal('adminPinModal'); renderAppShell(); showToast('관리자 모드가 활성화되었습니다!');
+      });
+      $('ap-input').addEventListener('keydown', function(e) { if (e.key === 'Enter') $('ap-submit-btn').click(); });
+
+      // My password change
+      $('my-pw-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var member = state.members.find(function(m) { return m.name === session.currentUser; });
+        if (!member) return;
+        if ($('ma-cur-pw').value.trim() !== member.password) { showToast('현재 비밀번호가 일치하지 않습니다.'); return; }
+        var next = $('ma-new-pw').value.trim();
+        if (!/^\d{4}$/.test(next)) { showToast('새 비밀번호는 숫자 4자리여야 합니다.'); return; }
+        member.password = next; saveState(); closeModal('myAccountModal'); showToast('로그인 비밀번호가 변경되었습니다.');
+      });
+
+      // Members tab events
+      $('btn-add-member').addEventListener('click', function() { openMemberModal(null); });
+      $('member-search-input').addEventListener('input', renderMembersTab);
+      $('btn-add-admin').addEventListener('click', function() {
+        if (!adminModeActive) return;
+        var nonAdmins = state.members.filter(function(m) { return !isAdminName(m.name); });
+        $('aa-select-member').innerHTML = nonAdmins.length
+          ? nonAdmins.map(function(m) { return '<option value="' + esc(m.name) + '">' + esc(m.name) + '</option>'; }).join('')
+          : '<option value="">승격 가능한 일반 모임원 없음</option>';
+        $('aa-promote-pin').value = ''; $('aa-new-name').value = ''; $('aa-new-pw').value = ''; $('aa-new-pin').value = '';
+        $('aa-form-promote').classList.toggle('hidden', !nonAdmins.length);
+        $('aa-form-create').classList.toggle('hidden', !!nonAdmins.length);
+        openModal('addAdminModal');
+      });
+      $('aa-tab-promote').addEventListener('click', function() {
+        $('aa-form-promote').classList.remove('hidden'); $('aa-form-create').classList.add('hidden');
+        $('aa-tab-promote').className = 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-amber-700 shadow-sm';
+        $('aa-tab-create').className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500';
+      });
+      $('aa-tab-create').addEventListener('click', function() {
+        $('aa-form-promote').classList.add('hidden'); $('aa-form-create').classList.remove('hidden');
+        $('aa-tab-create').className = 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-amber-700 shadow-sm';
+        $('aa-tab-promote').className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500';
+      });
+      $('aa-form-promote').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var name = $('aa-select-member').value; var pin = $('aa-promote-pin').value.trim();
+        if (!name || !/^\d{4}$/.test(pin)) { showToast('PIN은 숫자 4자리로 입력해 주세요.'); return; }
+        var m = state.members.find(function(x) { return x.name === name; }); if (!m) return;
+        m.isAdmin = true; if (!isAdminName(name)) state.admins.push({ name: name, pin: pin });
+        saveState(); closeModal('addAdminModal'); renderMembersTab(); showToast(name + '님이 관리자로 승격되었습니다!');
+      });
+      $('aa-form-create').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var name = $('aa-new-name').value.trim(); var pw = $('aa-new-pw').value.trim(); var pin = $('aa-new-pin').value.trim();
+        if (!name || !/^\d{4}$/.test(pw) || !/^\d{4}$/.test(pin)) { showToast('비밀번호와 PIN은 모두 숫자 4자리여야 합니다.'); return; }
+        if (state.members.some(function(m) { return m.name === name; })) { showToast('이미 존재하는 닉네임입니다.'); return; }
+        state.members.push({ name: name, password: pw, isAdmin: true }); state.admins.push({ name: name, pin: pin });
+        saveState(); closeModal('addAdminModal'); renderMembersTab(); showToast('새 관리자 ' + name + '님이 추가되었습니다!');
+      });
+      $('edit-admin-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var oldName = $('ea-old-name').value; var newName = $('ea-name').value.trim(); var pin = $('ea-pin').value.trim();
+        if (!newName || !/^\d{4}$/.test(pin)) { showToast('PIN은 숫자 4자리로 입력해 주세요.'); return; }
+        if (newName !== oldName && state.members.some(function(m) { return m.name === newName; })) { showToast('이미 사용 중인 닉네임입니다.'); return; }
+        var a = state.admins.find(function(x) { return x.name === oldName; }); if (a) { a.name = newName; a.pin = pin; }
+        var m = state.members.find(function(x) { return x.name === oldName; }); if (m) m.name = newName;
+        if (oldName !== newName) renameMemberGlobally(oldName, newName);
+        saveState(); closeModal('editAdminModal'); renderAppShell(); showToast('관리자 정보가 수정되었습니다.');
+      });
+      $('member-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var oldName = $('mm-old-name').value; var newName = $('mm-name').value.trim(); var pw = $('mm-pw').value.trim();
+        if (!newName) return;
+        if (oldName) {
+          if (newName !== oldName && state.members.some(function(m) { return m.name === newName; })) { showToast('이미 사용 중인 닉네임입니다.'); return; }
+          var m = state.members.find(function(x) { return x.name === oldName; }); if (!m) return;
+          m.name = newName; if (/^\d{4}$/.test(pw)) m.password = pw;
+          if (oldName !== newName) renameMemberGlobally(oldName, newName);
+          showToast('모임원 정보가 수정되었습니다.');
+        } else {
+          if (!/^\d{4}$/.test(pw)) { showToast('비밀번호는 숫자 4자리로 입력해 주세요.'); return; }
+          if (state.members.some(function(m) { return m.name === newName; })) { showToast('이미 존재하는 닉네임입니다.'); return; }
+          state.members.push({ name: newName, password: pw, isAdmin: false });
+          showToast('새 모임원이 추가되었습니다.');
+        }
+        saveState(); closeModal('memberModal'); renderAppShell();
+      });
+      $('dm-confirm-btn').addEventListener('click', function() {
+        var name = pendingDeleteMemberName; if (!name) return;
+        state.members = state.members.filter(function(m) { return m.name !== name; });
+        state.admins = state.admins.filter(function(a) { return a.name !== name; });
+        if ($('dm-cascade').checked) {
+          state.events.forEach(function(ev) { ev.participants = ev.participants.filter(function(p) { return p !== name; }); });
+          state.coopGroups.forEach(function(g) { g.members = g.members.filter(function(n) { return n !== name; }); });
+          Object.keys(state.attendance).forEach(function(d) { state.attendance[d] = state.attendance[d].filter(function(r) { return r.name !== name; }); });
+          Object.keys(state.availability).forEach(function(d) { delete state.availability[d][name]; });
+        }
+        pendingDeleteMemberName = null; saveState(); closeModal('deleteMemberModal'); renderAppShell(); showToast(name + '님이 삭제되었습니다.');
+      });
+
+      // Site admin events
+      $('sa-toggle-invite-btn').addEventListener('click', function() { if (!adminModeActive) return; inviteVisible = !inviteVisible; renderSiteAdminTab(); });
+      $('sa-save-invite-btn').addEventListener('click', function() {
+        if (!adminModeActive) return;
+        var val = $('sa-invite-input').value.trim();
+        if (!/^\d{2,10}$/.test(val)) { showToast('초대 코드는 숫자 2~10자리로 입력해 주세요.'); return; }
+        state.siteConfig.inviteCode = val; $('sa-invite-input').value = '';
+        saveState(); renderSiteAdminTab(); showToast('초대 코드가 변경되었습니다.');
+      });
+      $('sa-logo-url').addEventListener('input', previewLogoInput);
+      $('sa-logo-file').addEventListener('change', function(e) {
+        if (!adminModeActive) return;
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        compressImageFile(f, 256, 0.85, function(dataUrl) { $('sa-logo-url').value = dataUrl; previewLogoInput(); });
+      });
+      $('sa-save-brand-btn').addEventListener('click', function() {
+        if (!adminModeActive) return;
+        state.siteConfig.siteName = $('sa-site-name').value.trim() || 'keykeykey3';
+        state.siteConfig.subtitle = $('sa-site-subtitle').value.trim() || '키키키 방탈출 모임';
+        state.siteConfig.logoUrl = $('sa-logo-url').value.trim() || '10396.jpg';
+        saveState(); applyBranding(); showToast('상단 로고 및 사이트 정보가 저장되었습니다.');
+      });
+      $('sa-reset-logo-btn').addEventListener('click', function() { if (!adminModeActive) return; $('sa-logo-url').value = '10396.jpg'; $('sa-save-brand-btn').click(); });
+      $('sa-add-cover-btn').addEventListener('click', function() { openCoverEditModal(null); });
+      $('sa-cap-title').addEventListener('input', updateLiveCaptionPreview);
+      $('sa-cap-text').addEventListener('input', updateLiveCaptionPreview);
+      $('sa-save-cap-btn').addEventListener('click', function() {
+        if (!adminModeActive) return;
+        var active = getPinnedCover();
+        active.captionTitle = $('sa-cap-title').value.trim();
+        active.captionText = $('sa-cap-text').value.trim();
+        saveState(); renderHome(); renderSiteAdminTab(); showToast('홈 커버 아래 글이 저장되었습니다.');
+      });
+      $('sa-reset-data-btn').addEventListener('click', function() {
+        if (!adminModeActive) return;
+        openConfirm('데모 데이터 초기화', '모든 데이터가 초기 데모 상태(왕머리 / PIN 1234 / 초대 코드 0825)로 초기화됩니다.', function() {
+          state = getDefaultState(); session.currentUser = '왕머리'; adminModeActive = false;
+          saveState(); saveSession(true); renderAppShell(); showToast('데모 데이터로 초기화되었습니다.');
+        });
+      });
+
+      // Cover edit modal
+      $('ce-image').addEventListener('input', function() {
+        var fb = getCoverFallbackSvg('xmas');
+        var prev = $('ce-img-prev'); prev.onerror = function() { prev.onerror = null; prev.src = fb; };
+        prev.src = this.value.trim() || fb;
+      });
+      $('ce-image-file').addEventListener('change', function(e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        compressImageFile(f, 1000, 0.82, function(dataUrl) {
+          $('ce-image').value = dataUrl;
+          $('ce-img-prev').src = dataUrl;
+        });
+      });
+      $('cover-edit-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        var id = $('ce-id').value;
+        var payload = {
+          title: $('ce-name').value.trim(), targetDate: $('ce-target').value,
+          startDate: $('ce-start').value, endDate: $('ce-end').value,
+          captionTitle: $('ce-cap-title').value.trim(), captionText: $('ce-cap-text').value.trim(),
+          imageUrl: $('ce-image').value.trim(), theme: 'xmas'
+        };
+        if (id) { var c = state.covers.find(function(x) { return x.id === id; }); if (c) Object.assign(c, payload); }
+        else { state.covers.push(Object.assign({ id: 'cover_' + Date.now(), pinned: false }, payload)); }
+        saveState(); closeModal('coverEditModal'); renderHome(); renderSiteAdminTab(); showToast('시즌 커버가 저장되었습니다.');
+      });
+
+      // Rename participant & generic confirm
+      $('rename-part-submit-btn').addEventListener('click', function() {
+        var ev = state.events.find(function(e) { return e.id === activeEventId; });
+        var next = $('rename-part-input').value.trim();
+        if (!ev || !next || pendingRenameIdx === null) return;
+        ev.participants[pendingRenameIdx] = next; pendingRenameIdx = null;
+        saveState(); closeModal('renameParticipantModal'); renderAll(); openEventDetail(ev.id);
+      });
+      $('confirm-ok-btn').addEventListener('click', function() {
+        if (typeof pendingConfirmCallback === 'function') { pendingConfirmCallback(); pendingConfirmCallback = null; }
+        closeModal('confirmModal');
+      });
+
+      // Close modal buttons & Escape
+      document.querySelectorAll('[data-close-modal]').forEach(function(btn) {
+        btn.addEventListener('click', function() { closeModal(btn.dataset.closeModal); });
+      });
+      $('lightboxModal').addEventListener('click', function(e) {
+        if (e.target === $('lightboxModal')) closeModal('lightboxModal');
+      });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+          ['lightboxModal', 'myAccountModal', 'adminPinModal', 'addAdminModal', 'editAdminModal', 'memberModal', 'deleteMemberModal', 'eventFormModal', 'eventDetailModal', 'coopAvailModal', 'availDateModal', 'coopGroupModal', 'attendanceModal', 'coverEditModal', 'renameParticipantModal', 'confirmModal'].forEach(closeModal);
+        }
+      });
+
+      // Initial render
+      renderAppShell();
+    });
   </script>
 </body>
 </html>
