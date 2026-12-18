@@ -431,53 +431,24 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto">
-            <div class="min-w-[540px]">
-              <div class="grid grid-cols-7 text-center text-xs font-bold text-slate-500 pb-2 border-b border-slate-100">
-                <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-indigo-500">토</div>
-              </div>
-              <div id="availability-calendar-grid" class="grid grid-cols-7 border-l border-t border-slate-100 mt-1"></div>
+          <!-- V9: Detailed Time Selection Sub-Panel (Shown when 가능 O mode is active) -->
+          <div id="avail-time-subpanel" class="hidden -mt-2 mb-5 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3 fade-in">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <span class="text-xs font-extrabold text-emerald-900">가능 시간대 선택 (선택 사항)</span>
+              <span class="text-[11px] font-semibold text-emerald-700">선택하지 않으면 <strong>'하루종일 가능'</strong>으로 표시됩니다.</span>
             </div>
-          </div>
-        </div>
-
-        <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-32">
-          <div class="soft-card rounded-2xl p-5">
-            <h3 class="text-base font-extrabold text-slate-900">추천 날짜 TOP 3 ✨</h3>
-            <p class="text-xs text-slate-500 mt-0.5 mb-3">가능(O) 인원이 많은 날짜 순</p>
-            <div id="best-dates-list" class="space-y-2.5"></div>
-          </div>
-          <div class="soft-card rounded-2xl p-5">
-            <h3 class="text-base font-extrabold text-slate-900 mb-3">참여자별 응답 현황</h3>
-            <div id="avail-summary-table" class="space-y-2 text-xs"></div>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: 출석체크 (No Cancel for Regular Members) ==================== -->
-    <section id="tab-attendance" class="tab-section hidden fade-in space-y-5">
-      <div class="soft-card rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-indigo-50 via-white to-white border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold">TODAY</span>
-            <span id="att-today-title" class="text-sm sm:text-base font-extrabold text-slate-900">오늘 출석체크</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-0.5">출석체크는 <strong>당일 날짜에만</strong> 가능하며, 한 번 출석하면 취소할 수 없습니다.</p>
-        </div>
-        <div id="att-quick-today-area" class="shrink-0"></div>
-      </div>
-
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div class="xl:col-span-7 soft-card rounded-2xl p-4 sm:p-6">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="changeMonth(-1)" class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 font-bold">‹</button>
-              <h2 id="attendance-month-label" class="text-lg sm:text-xl font-extrabold text-slate-900 min-w-[125px] text-center">2026년 12월</h2>
-              <button type="button" onclick="changeMonth(1)" class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 font-bold">›</button>
-              <button type="button" onclick="goTodayMonth()" class="ml-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600">오늘</button>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="avail-slot-after12" type="button" onclick="toggleAvailTimeSlot('after12')" class="py-3 px-4 rounded-2xl border-2 text-sm font-extrabold transition-all bg-white text-slate-700 border-emerald-200 hover:border-emerald-400">
+                🕛 12시 이후
+              </button>
+              <button id="avail-slot-after18" type="button" onclick="toggleAvailTimeSlot('after18')" class="py-3 px-4 rounded-2xl border-2 text-sm font-extrabold transition-all bg-white text-slate-700 border-emerald-200 hover:border-emerald-400">
+                🕕 저녁 6시 이후
+              </button>
             </div>
-            <span id="attendance-helper-text" class="text-xs font-medium text-indigo-600">오늘 날짜만 출석 가능 (취소 불가)</span>
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-800 mb-1" for="avail-memo-input">기타 시간 메모</label>
+              <input id="avail-memo-input" type="text" maxlength="30" oninput="onAvailMemoInput(this.value)" placeholder="그 외 가능 시간 입력 (예: 15:00~17:00)" class="w-full px-3.5 py-2 rounded-xl border border-emerald-200 bg-white text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            </div>
           </div>
 
           <div class="overflow-x-auto">
@@ -881,7 +852,7 @@
         <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-2.5">
           <div class="flex items-center justify-between gap-3">
             <label class="text-xs font-extrabold text-indigo-900">테마 시간 (분)</label>
-            <div class="flex items-center gap-1.5"><input id="ef-duration" type="number" min="10" max="300" step="5" value="75" required oninput="updateLiveEndTimePreview()" class="w-20 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-center font-extrabold text-indigo-700" /><span class="text-xs font-bold text-indigo-900">분</span></div>
+            <div class="flex items-center gap-1.5"><input id="ef-duration" type="number" min="1" max="300" step="1" value="75" required oninput="updateLiveEndTimePreview()" class="w-20 px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-white text-center font-extrabold text-indigo-700" /><span class="text-xs font-bold text-indigo-900">분</span></div>
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" onclick="setDurationPreset(60)" class="dur-chip">60분</button>
@@ -991,18 +962,18 @@
           <div id="cam-date-summary" class="text-[11px] font-bold text-violet-600"></div>
         </div>
         <button id="cam-next-btn" type="button" onclick="shiftCoopAvailDate(1)" class="w-8 h-8 rounded-lg bg-white hover:bg-violet-100 border border-slate-200 text-slate-700 font-extrabold disabled:opacity-30 disabled:cursor-not-allowed">›</button>
-      </div>
-
-      <div class="space-y-2.5 mb-4">
-        <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80"><div class="text-xs font-extrabold text-emerald-800 mb-1.5">가능 (O) · <span id="cam-o-count">0</span>명</div><div id="cam-o-list" class="flex flex-wrap gap-1.5"></div></div>
-        <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200/80"><div class="text-xs font-extrabold text-rose-800 mb-1.5">불가 (X) · <span id="cam-x-count">0</span>명</div><div id="cam-x-list" class="flex flex-wrap gap-1.5"></div></div>
-        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80"><div class="text-xs font-extrabold text-slate-600 mb-1.5">미응답 · <span id="cam-u-count">0</span>명</div><div id="cam-u-list" class="flex flex-wrap gap-1.5"></div></div>
-      </div>
-
-      <div class="pt-3 border-t border-slate-100 space-y-2">
-        <div class="text-[11px] font-bold text-slate-500">이 날짜에 <strong id="cam-my-name" class="text-violet-700"></strong>님 상태 바로 표시</div>
+      <div class="pt-3 border-t border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-slate-500">이 날짜에 <strong id="cam-my-name" class="text-violet-700"></strong>님 상태 바로 표시</span>
+          <span class="text-[10px] font-semibold text-emerald-700">미선택 시 '하루종일'</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="cam-slot-after12" type="button" onclick="toggleModalTimeSlot('cam', 'after12')" class="py-2 rounded-xl border-2 text-xs font-extrabold transition-all bg-white text-slate-700 border-emerald-200">🕛 12시 이후</button>
+          <button id="cam-slot-after18" type="button" onclick="toggleModalTimeSlot('cam', 'after18')" class="py-2 rounded-xl border-2 text-xs font-extrabold transition-all bg-white text-slate-700 border-emerald-200">🕕 저녁 6시 이후</button>
+        </div>
+        <input id="cam-memo-input" type="text" maxlength="30" oninput="onModalMemoInput('cam', this.value)" placeholder="그 외 가능 시간 입력 (예: 15:00~17:00)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-violet-400" />
         <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="quickSetCoopAvail('O')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">가능 O</button>
+          <button type="button" onclick="quickSetCoopAvail('O')" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">가능 O 저장</button>
           <button type="button" onclick="quickSetCoopAvail('X')" class="py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-extrabold">불가 X</button>
           <button type="button" onclick="quickSetCoopAvail('CLEAR')" class="py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-extrabold">지우기</button>
         </div>
@@ -1040,18 +1011,18 @@
   <div id="availDateModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-[1px] p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl fade-in">
       <div class="flex items-start justify-between gap-3 mb-4">
-        <div><span id="adm-scope-badge" class="inline-block px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-bold mb-1"></span><h3 id="adm-title" class="text-lg font-extrabold text-slate-900"></h3></div>
-        <button type="button" onclick="closeModal('availDateModal')" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 text-xl leading-none">×</button>
-      </div>
-      <div class="space-y-3 text-sm mb-5">
-        <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80"><div class="text-xs font-extrabold text-emerald-800 mb-2">가능 (O) · <span id="adm-o-count">0</span>명</div><div id="adm-o-list" class="flex flex-wrap gap-1.5"></div></div>
-        <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200/80"><div class="text-xs font-extrabold text-rose-800 mb-2">불가 (X) · <span id="adm-x-count">0</span>명</div><div id="adm-x-list" class="flex flex-wrap gap-1.5"></div></div>
-        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80"><div class="text-xs font-extrabold text-slate-600 mb-2">미응답 · <span id="adm-u-count">0</span>명</div><div id="adm-u-list" class="flex flex-wrap gap-1.5"></div></div>
-      </div>
-      <div class="pt-3 border-t border-slate-100 space-y-2">
-        <div class="text-[11px] font-bold text-slate-500">이 날짜에 <strong id="adm-quick-user" class="text-indigo-600"></strong>님 상태 바로 표시</div>
+      <div class="pt-3 border-t border-slate-100 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-slate-500">이 날짜에 <strong id="adm-quick-user" class="text-indigo-600"></strong>님 상태 바로 표시</span>
+          <span class="text-[10px] font-semibold text-emerald-700">미선택 시 '하루종일'</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="adm-slot-after12" type="button" onclick="toggleModalTimeSlot('adm', 'after12')" class="py-2 rounded-xl border-2 text-xs font-extrabold transition-all bg-white text-slate-700 border-emerald-200">🕛 12시 이후</button>
+          <button id="adm-slot-after18" type="button" onclick="toggleModalTimeSlot('adm', 'after18')" class="py-2 rounded-xl border-2 text-xs font-extrabold transition-all bg-white text-slate-700 border-emerald-200">🕕 저녁 6시 이후</button>
+        </div>
+        <input id="adm-memo-input" type="text" maxlength="30" oninput="onModalMemoInput('adm', this.value)" placeholder="그 외 가능 시간 입력 (예: 15:00~17:00)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-400" />
         <div class="grid grid-cols-3 gap-2">
-          <button type="button" onclick="quickSetAvailFromModal('O')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">가능 O</button>
+          <button type="button" onclick="quickSetAvailFromModal('O')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">가능 O 저장</button>
           <button type="button" onclick="quickSetAvailFromModal('X')" class="py-2 rounded-xl bg-rose-500 text-white text-xs font-extrabold">불가 X</button>
           <button type="button" onclick="quickSetAvailFromModal('CLEAR')" class="py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-extrabold">지우기</button>
         </div>
@@ -1141,8 +1112,8 @@
 
   <!-- ==================== SCRIPT ==================== -->
   <script>
-    const DATA_KEY = 'keykeykey3_v8';
-    const SESSION_KEY = 'keykeykey3_session_v8';
+    const DATA_KEY = 'keykeykey3_v9';
+    const SESSION_KEY = 'keykeykey3_session_v9';
     const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
 
     function getTodayStr() {
@@ -1271,18 +1242,80 @@
           ]
         },
         availability: {
-          '2026-12-20': { '왕머리': 'O', '민지': 'O', '지훈': 'O', '서연': 'O', '현우': 'X', '수진': 'O' },
-          '2026-12-23': { '왕머리': 'O', '민지': 'O', '서연': 'O', '지훈': 'O', '현우': 'O', '수진': 'O' },
-          '2026-12-26': { '지훈': 'O', '현우': 'O', '수진': 'O', '왕머리': 'O', '민지': 'X' },
-          '2026-12-30': { '왕머리': 'O', '민지': 'O', '서연': 'O', '지훈': 'O', '현우': 'O', '수진': 'O' },
-          '2026-12-31': { '왕머리': 'O', '민지': 'X', '서연': 'O', '지훈': 'O', '현우': 'O', '수진': 'O' },
-          '2027-01-03': { '왕머리': 'O', '민지': 'O', '서연': 'O' },
-          '2027-01-09': { '왕머리': 'O', '민지': 'O', '서연': 'X' },
-          '2027-01-10': { '왕머리': 'O', '민지': 'O', '서연': 'O' },
-          '2027-01-16': { '왕머리': 'X', '민지': 'O', '서연': 'O' },
-          '2027-01-23': { '왕머리': 'O', '민지': 'O', '서연': 'O' },
-          '2027-01-24': { '왕머리': 'O', '민지': 'O', '서연': 'O' }
+          '2026-12-20': {
+            '왕머리': { status: 'O', timeSlot: 'all', memo: '' },
+            '민지': { status: 'O', timeSlot: 'after12', memo: '' },
+            '지훈': { status: 'O', timeSlot: 'all', memo: '' },
+            '서연': { status: 'O', timeSlot: 'after18', memo: '' },
+            '현우': { status: 'X', timeSlot: 'all', memo: '' },
+            '수진': { status: 'O', timeSlot: 'memo', memo: '15:00~19:00' }
+          },
+          '2026-12-23': {
+            '왕머리': { status: 'O', timeSlot: 'after18', memo: '' },
+            '민지': { status: 'O', timeSlot: 'after18', memo: '' },
+            '서연': { status: 'O', timeSlot: 'all', memo: '' },
+            '지훈': { status: 'O', timeSlot: 'after12', memo: '' },
+            '현우': { status: 'O', timeSlot: 'all', memo: '' },
+            '수진': { status: 'O', timeSlot: 'all', memo: '' }
+          },
+          '2026-12-26': {
+            '지훈': { status: 'O', timeSlot: 'all', memo: '' },
+            '현우': { status: 'O', timeSlot: 'after12', memo: '' },
+            '수진': { status: 'O', timeSlot: 'all', memo: '' },
+            '왕머리': { status: 'O', timeSlot: 'all', memo: '' },
+            '민지': { status: 'X', timeSlot: 'all', memo: '' }
+          },
+          '2026-12-30': {
+            '왕머리': { status: 'O', timeSlot: 'all', memo: '' },
+            '민지': { status: 'O', timeSlot: 'after18', memo: '' },
+            '서연': { status: 'O', timeSlot: 'all', memo: '' },
+            '지훈': { status: 'O', timeSlot: 'after12', memo: '' },
+            '현우': { status: 'O', timeSlot: 'all', memo: '' },
+            '수진': { status: 'O', timeSlot: 'all', memo: '' }
+          },
+          '2026-12-31': {
+            '왕머리': { status: 'O', timeSlot: 'after12', memo: '' },
+            '민지': { status: 'X', timeSlot: 'all', memo: '' },
+            '서연': { status: 'O', timeSlot: 'all', memo: '' },
+            '지훈': { status: 'O', timeSlot: 'all', memo: '' },
+            '현우': { status: 'O', timeSlot: 'after18', memo: '' },
+            '수진': { status: 'O', timeSlot: 'all', memo: '' }
+          },
+          '2027-01-03': { '왕머리': { status: 'O', timeSlot: 'all', memo: '' }, '민지': { status: 'O', timeSlot: 'after12', memo: '' }, '서연': { status: 'O', timeSlot: 'all', memo: '' } },
+          '2027-01-09': { '왕머리': { status: 'O', timeSlot: 'all', memo: '' }, '민지': { status: 'O', timeSlot: 'all', memo: '' }, '서연': { status: 'X', timeSlot: 'all', memo: '' } },
+          '2027-01-10': { '왕머리': { status: 'O', timeSlot: 'after18', memo: '' }, '민지': { status: 'O', timeSlot: 'all', memo: '' }, '서연': { status: 'O', timeSlot: 'memo', memo: '14:00 이후' } },
+          '2027-01-16': { '왕머리': { status: 'X', timeSlot: 'all', memo: '' }, '민지': { status: 'O', timeSlot: 'all', memo: '' }, '서연': { status: 'O', timeSlot: 'all', memo: '' } },
+          '2027-01-23': { '왕머리': { status: 'O', timeSlot: 'all', memo: '' }, '민지': { status: 'O', timeSlot: 'all', memo: '' }, '서연': { status: 'O', timeSlot: 'all', memo: '' } },
+          '2027-01-24': { '왕머리': { status: 'O', timeSlot: 'all', memo: '' }, '민지': { status: 'O', timeSlot: 'after12', memo: '' }, '서연': { status: 'O', timeSlot: 'all', memo: '' } }
         }
+      };
+    }
+
+    function normalizeAvailEntry(raw) {
+      if (!raw) return null;
+      if (typeof raw === 'string') {
+        if (raw === 'O' || raw === 'X') return { status: raw, timeSlot: 'all', memo: '' };
+        return null;
+      }
+      if (typeof raw === 'object' && (raw.status === 'O' || raw.status === 'X')) {
+        return { status: raw.status, timeSlot: raw.timeSlot || 'all', memo: raw.memo || '' };
+      }
+      return null;
+    }
+
+    function getAvailStatus(entry) {
+      const n = normalizeAvailEntry(entry);
+      return n ? n.status : null;
+    }
+
+    function getAvailTimeLabel(entry, compact = false) {
+      const n = normalizeAvailEntry(entry);
+      if (!n || n.status !== 'O') return '';
+      if (n.memo && n.memo.trim()) return n.memo.trim();
+      if (n.timeSlot === 'after12') return compact ? '12시↑' : '12시 이후';
+      if (n.timeSlot === 'after18') return compact ? '18시↑' : '저녁 6시 이후';
+      return '하루종일';
+    }
       };
     }
 
@@ -1352,6 +1385,12 @@
 
     let availScope = 'all';
     let availMode = 'VIEW';
+    let availSelectedSlot = null; // null | 'after12' | 'after18'
+    let availMemoDraft = '';
+    let modalTimeDraft = {
+      adm: { slot: null, memo: '' },
+      cam: { slot: null, memo: '' }
+    };
     let activeCoopGroupId = state.coopGroups[0]?.id || null;
     let availTargetUser = null;
     let activeAvailModalDate = null;
@@ -1989,7 +2028,7 @@
         startDate,
         endDate,
         startTime: document.getElementById('ef-start-time').value,
-        durationMinutes: Math.max(10, Math.min(300, Number(document.getElementById('ef-duration').value) || 60)),
+        durationMinutes: Math.max(1, Math.min(300, Number(document.getElementById('ef-duration').value) || 60)),
         maxParticipants: Math.max(1, Math.min(12, Number(document.getElementById('ef-max').value) || 4)),
         status,
         memo: document.getElementById('ef-memo').value.trim()
@@ -2187,9 +2226,9 @@
       document.getElementById('cam-next-btn').disabled = activeCoopAvailDate >= ed;
 
       const entries = state.availability[activeCoopAvailDate] || {};
-      const oList = members.filter(m => entries[m] === 'O');
-      const xList = members.filter(m => entries[m] === 'X');
-      const uList = members.filter(m => !entries[m]);
+      const oList = members.filter(m => getAvailStatus(entries[m]) === 'O');
+      const xList = members.filter(m => getAvailStatus(entries[m]) === 'X');
+      const uList = members.filter(m => !getAvailStatus(entries[m]));
 
       document.getElementById('cam-date-label').textContent = formatKoreanDateWithDay(activeCoopAvailDate);
       document.getElementById('cam-date-summary').textContent = oList.length === members.length && members.length > 0 ? '🎉 전원 가능!' : `가능 ${oList.length} · 불가 ${xList.length} · 미응답 ${uList.length}`;
@@ -2198,8 +2237,17 @@
       document.getElementById('cam-u-count').textContent = uList.length;
       document.getElementById('cam-my-name').textContent = session.currentUser;
 
+      const myEntry = normalizeAvailEntry(entries[session.currentUser]);
+      modalTimeDraft.cam.slot = (myEntry && myEntry.status === 'O' && (myEntry.timeSlot === 'after12' || myEntry.timeSlot === 'after18')) ? myEntry.timeSlot : null;
+      modalTimeDraft.cam.memo = (myEntry && myEntry.status === 'O' && myEntry.memo) ? myEntry.memo : '';
+      syncModalTimeUI('cam');
+
+      const oChip = (n) => {
+        const lbl = getAvailTimeLabel(entries[n], false);
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900"><span>${escapeHtml(n)}</span><span class="px-1.5 py-0.5 rounded-full bg-white/80 text-[10px] font-extrabold text-emerald-700">${escapeHtml(lbl)}</span></span>`;
+      };
       const chip = (n, cls) => `<span class="px-2.5 py-1 rounded-full text-xs font-bold ${cls}">${escapeHtml(n)}</span>`;
-      document.getElementById('cam-o-list').innerHTML = oList.length ? oList.map(n => chip(n, 'bg-emerald-100 text-emerald-800')).join('') : `<span class="text-xs text-emerald-700/60">없음</span>`;
+      document.getElementById('cam-o-list').innerHTML = oList.length ? oList.map(n => oChip(n)).join('') : `<span class="text-xs text-emerald-700/60">없음</span>`;
       document.getElementById('cam-x-list').innerHTML = xList.length ? xList.map(n => chip(n, 'bg-rose-100 text-rose-800')).join('') : `<span class="text-xs text-rose-700/60">없음</span>`;
       document.getElementById('cam-u-list').innerHTML = uList.length ? uList.map(n => chip(n, 'bg-slate-200/80 text-slate-600')).join('') : `<span class="text-xs text-slate-400">전원 응답 완료!</span>`;
     }
@@ -2207,7 +2255,12 @@
       if (!activeCoopAvailDate) return;
       if (!state.availability[activeCoopAvailDate]) state.availability[activeCoopAvailDate] = {};
       if (mode === 'CLEAR') delete state.availability[activeCoopAvailDate][session.currentUser];
-      else state.availability[activeCoopAvailDate][session.currentUser] = mode;
+      else if (mode === 'X') state.availability[activeCoopAvailDate][session.currentUser] = { status: 'X', timeSlot: 'all', memo: '' };
+      else {
+        const memo = (modalTimeDraft.cam.memo || '').trim();
+        const slot = memo ? 'memo' : (modalTimeDraft.cam.slot || 'all');
+        state.availability[activeCoopAvailDate][session.currentUser] = { status: 'O', timeSlot: slot, memo };
+      }
       saveState(); renderCoopAvailModal(); renderAvailability();
     }
 
@@ -2218,6 +2271,59 @@
       renderAvailability();
     }
     function setAvailMode(mode) { availMode = mode; renderAvailability(); }
+    function toggleAvailTimeSlot(slot) {
+      availSelectedSlot = (availSelectedSlot === slot) ? null : slot;
+      if (availSelectedSlot) {
+        availMemoDraft = '';
+        const inp = document.getElementById('avail-memo-input');
+        if (inp) inp.value = '';
+      }
+      syncAvailTimeSubpanelUI();
+    }
+    function onAvailMemoInput(val) {
+      availMemoDraft = val;
+      if (val.trim().length > 0 && availSelectedSlot) {
+        availSelectedSlot = null;
+        syncAvailTimeSubpanelUI();
+      }
+    }
+    function syncAvailTimeSubpanelUI() {
+      const b12 = document.getElementById('avail-slot-after12');
+      const b18 = document.getElementById('avail-slot-after18');
+      if (!b12 || !b18) return;
+      const activeCls = 'py-3 px-4 rounded-2xl border-2 text-sm font-extrabold transition-all bg-emerald-600 text-white border-emerald-600 shadow-sm';
+      const idleCls = 'py-3 px-4 rounded-2xl border-2 text-sm font-extrabold transition-all bg-white text-slate-700 border-emerald-200 hover:border-emerald-400';
+      b12.className = availSelectedSlot === 'after12' ? activeCls : idleCls;
+      b18.className = availSelectedSlot === 'after18' ? activeCls : idleCls;
+    }
+
+    function toggleModalTimeSlot(prefix, slot) {
+      modalTimeDraft[prefix].slot = (modalTimeDraft[prefix].slot === slot) ? null : slot;
+      if (modalTimeDraft[prefix].slot) {
+        modalTimeDraft[prefix].memo = '';
+        const inp = document.getElementById(`${prefix}-memo-input`);
+        if (inp) inp.value = '';
+      }
+      syncModalTimeUI(prefix);
+    }
+    function onModalMemoInput(prefix, val) {
+      modalTimeDraft[prefix].memo = val;
+      if (val.trim().length > 0 && modalTimeDraft[prefix].slot) {
+        modalTimeDraft[prefix].slot = null;
+        syncModalTimeUI(prefix);
+      }
+    }
+    function syncModalTimeUI(prefix) {
+      const b12 = document.getElementById(`${prefix}-slot-after12`);
+      const b18 = document.getElementById(`${prefix}-slot-after18`);
+      const inp = document.getElementById(`${prefix}-memo-input`);
+      if (!b12 || !b18) return;
+      const activeCls = 'py-2 rounded-xl border-2 text-xs font-extrabold transition-all bg-emerald-600 text-white border-emerald-600 shadow-sm';
+      const idleCls = 'py-2 rounded-xl border-2 text-xs font-extrabold transition-all bg-white text-slate-700 border-emerald-200 hover:border-emerald-400';
+      b12.className = modalTimeDraft[prefix].slot === 'after12' ? activeCls : idleCls;
+      b18.className = modalTimeDraft[prefix].slot === 'after18' ? activeCls : idleCls;
+      if (inp && inp.value !== modalTimeDraft[prefix].memo) inp.value = modalTimeDraft[prefix].memo;
+    }
     function getActiveCoopGroup() { return availScope === 'group' ? (state.coopGroups.find(g => g.id === activeCoopGroupId) || null) : null; }
 
     function renderAvailability() {
@@ -2265,7 +2371,13 @@
           ? 'avail-mode-btn px-3 py-1.5 rounded-lg text-xs font-extrabold text-white ' + (m === 'VIEW' ? 'bg-indigo-600' : m === 'O' ? 'bg-emerald-600' : m === 'X' ? 'bg-rose-500' : 'bg-slate-700')
           : 'avail-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100';
       });
-      document.getElementById('avail-mode-hint').textContent = availMode === 'VIEW' ? '👁 보기 모드: 날짜를 클릭하면 가능/불가/미응답 명단이 열립니다.' : `입력 중: ${availMode} (${availTargetUser})`;
+      document.getElementById('avail-time-subpanel').classList.toggle('hidden', availMode !== 'O');
+      syncAvailTimeSubpanelUI();
+
+      const memoPreview = availMemoDraft.trim() ? availMemoDraft.trim() : (availSelectedSlot === 'after12' ? '12시 이후' : availSelectedSlot === 'after18' ? '저녁 6시 이후' : '하루종일');
+      document.getElementById('avail-mode-hint').textContent = availMode === 'VIEW'
+        ? '👁 보기 모드: 날짜를 클릭하면 가능/불가/미응답 명단이 열립니다.'
+        : (availMode === 'O' ? `입력 중: 가능 O (${memoPreview}) · ${availTargetUser}` : `입력 중: ${availMode} (${availTargetUser})`);
 
       const firstDay = new Date(currentYear, currentMonth - 1, 1).getDay();
       const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
@@ -2275,15 +2387,21 @@
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const entries = state.availability[dateStr] || {};
-        const oNames = targetMembers.filter(m => entries[m] === 'O');
-        const xNames = targetMembers.filter(m => entries[m] === 'X');
+        const oNames = targetMembers.filter(m => getAvailStatus(entries[m]) === 'O');
+        const xNames = targetMembers.filter(m => getAvailStatus(entries[m]) === 'X');
         const inRange = activeGroup && dateStr >= activeGroup.startDate && dateStr <= activeGroup.endDate;
         if (oNames.length > 0 && (!activeGroup || inRange)) {
           bestDates.push({ dateStr, oCount: oNames.length, xCount: xNames.length, oNames, allOk: oNames.length === targetMembers.length && targetMembers.length > 0 });
         }
-        const myStatus = entries[availTargetUser];
+        const myEntry = normalizeAvailEntry(entries[availTargetUser]);
+        const myStatus = myEntry ? myEntry.status : null;
+        const myTimeCompact = myStatus === 'O' ? getAvailTimeLabel(myEntry, true) : '';
         let bgCls = inRange ? 'bg-violet-50/70' : (myStatus === 'O' ? 'bg-emerald-50/40' : myStatus === 'X' ? 'bg-rose-50/40' : 'bg-white');
-        html += `<div onclick="handleAvailCellClick('${dateStr}')" class="calendar-cell border-r border-b border-slate-100 p-1.5 ${bgCls} hover:bg-indigo-50/30 cursor-pointer flex flex-col justify-between"><div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-700">${d}</span>${myStatus && targetMembers.includes(availTargetUser) ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${myStatus === 'O' ? 'bg-emerald-600 text-white' : 'bg-rose-500 text-white'}">${myStatus}</span>` : ''}</div>${(oNames.length > 0 || xNames.length > 0) ? `<div class="space-y-0.5"><div class="text-[10px] font-extrabold flex items-center gap-1.5"><span class="text-emerald-700">O ${oNames.length}</span><span class="text-rose-500">X ${xNames.length}</span></div><div class="text-[9px] text-slate-500 truncate">${oNames.map(n => escapeHtml(n)).join(', ')}</div></div>` : ''}</div>`;
+        const oSummary = oNames.map(n => {
+          const tl = getAvailTimeLabel(entries[n], true);
+          return tl && tl !== '하루종일' ? `${escapeHtml(n)}(${escapeHtml(tl)})` : escapeHtml(n);
+        }).join(', ');
+        html += `<div onclick="handleAvailCellClick('${dateStr}')" class="calendar-cell border-r border-b border-slate-100 p-1.5 ${bgCls} hover:bg-indigo-50/30 cursor-pointer flex flex-col justify-between"><div class="flex items-center justify-between gap-1"><span class="text-xs font-bold text-slate-700">${d}</span>${myStatus && targetMembers.includes(availTargetUser) ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold truncate max-w-[68px] ${myStatus === 'O' ? 'bg-emerald-600 text-white' : 'bg-rose-500 text-white'}">${myStatus === 'O' ? `O ${escapeHtml(myTimeCompact)}` : 'X'}</span>` : ''}</div>${(oNames.length > 0 || xNames.length > 0) ? `<div class="space-y-0.5"><div class="text-[10px] font-extrabold flex items-center gap-1.5"><span class="text-emerald-700">O ${oNames.length}</span><span class="text-rose-500">X ${xNames.length}</span></div><div class="text-[9px] text-slate-500 truncate">${oSummary}</div></div>` : ''}</div>`;
       }
       document.getElementById('availability-calendar-grid').innerHTML = html;
 
@@ -2293,7 +2411,11 @@
       const stats = {}; targetMembers.forEach(m => { stats[m] = { O: 0, X: 0 }; });
       Object.entries(state.availability).forEach(([date, map]) => {
         if (!date.startsWith(monthPrefix())) return;
-        targetMembers.forEach(m => { if (map[m] === 'O') stats[m].O++; if (map[m] === 'X') stats[m].X++; });
+        targetMembers.forEach(m => {
+          const st = getAvailStatus(map[m]);
+          if (st === 'O') stats[m].O++;
+          if (st === 'X') stats[m].X++;
+        });
       });
       document.getElementById('avail-summary-table').innerHTML = Object.entries(stats).map(([n, st]) => `<div class="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-0"><span class="font-bold text-slate-800">${escapeHtml(n)}</span><div class="flex gap-2 font-bold"><span class="text-emerald-600">O ${st.O}</span><span class="text-rose-500">X ${st.X}</span></div></div>`).join('');
     }
@@ -2303,7 +2425,12 @@
       const target = adminModeActive ? availTargetUser : session.currentUser;
       if (!state.availability[dateStr]) state.availability[dateStr] = {};
       if (availMode === 'CLEAR') delete state.availability[dateStr][target];
-      else state.availability[dateStr][target] = availMode;
+      else if (availMode === 'X') state.availability[dateStr][target] = { status: 'X', timeSlot: 'all', memo: '' };
+      else {
+        const memo = (availMemoDraft || '').trim();
+        const slot = memo ? 'memo' : (availSelectedSlot || 'all');
+        state.availability[dateStr][target] = { status: 'O', timeSlot: slot, memo };
+      }
       saveState(); renderAvailability();
     }
     function openAvailDateModal(dateStr) {
@@ -2311,17 +2438,29 @@
       const activeGroup = getActiveCoopGroup();
       const targetMembers = activeGroup ? activeGroup.members : getAllMemberNames();
       const entries = state.availability[dateStr] || {};
-      const oList = targetMembers.filter(m => entries[m] === 'O');
-      const xList = targetMembers.filter(m => entries[m] === 'X');
-      const uList = targetMembers.filter(m => !entries[m]);
+      const oList = targetMembers.filter(m => getAvailStatus(entries[m]) === 'O');
+      const xList = targetMembers.filter(m => getAvailStatus(entries[m]) === 'X');
+      const uList = targetMembers.filter(m => !getAvailStatus(entries[m]));
+      const targetUser = adminModeActive ? availTargetUser : session.currentUser;
+
       document.getElementById('adm-scope-badge').textContent = activeGroup ? `그룹: ${activeGroup.name}` : '전체 모임원 기준';
       document.getElementById('adm-title').textContent = `${formatKoreanDateWithDay(dateStr)} 가능 현황`;
       document.getElementById('adm-o-count').textContent = oList.length;
       document.getElementById('adm-x-count').textContent = xList.length;
       document.getElementById('adm-u-count').textContent = uList.length;
-      document.getElementById('adm-quick-user').textContent = adminModeActive ? availTargetUser : session.currentUser;
+      document.getElementById('adm-quick-user').textContent = targetUser;
+
+      const myEntry = normalizeAvailEntry(entries[targetUser]);
+      modalTimeDraft.adm.slot = (myEntry && myEntry.status === 'O' && (myEntry.timeSlot === 'after12' || myEntry.timeSlot === 'after18')) ? myEntry.timeSlot : null;
+      modalTimeDraft.adm.memo = (myEntry && myEntry.status === 'O' && myEntry.memo) ? myEntry.memo : '';
+      syncModalTimeUI('adm');
+
+      const oChip = (n) => {
+        const lbl = getAvailTimeLabel(entries[n], false);
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900"><span>${escapeHtml(n)}</span><span class="px-1.5 py-0.5 rounded-full bg-white/80 text-[10px] font-extrabold text-emerald-700">${escapeHtml(lbl)}</span></span>`;
+      };
       const chip = (n, cls) => `<span class="px-2.5 py-1 rounded-full text-xs font-bold ${cls}">${escapeHtml(n)}</span>`;
-      document.getElementById('adm-o-list').innerHTML = oList.length ? oList.map(n => chip(n, 'bg-emerald-100 text-emerald-800')).join('') : `<span class="text-xs text-emerald-700/60">없음</span>`;
+      document.getElementById('adm-o-list').innerHTML = oList.length ? oList.map(n => oChip(n)).join('') : `<span class="text-xs text-emerald-700/60">없음</span>`;
       document.getElementById('adm-x-list').innerHTML = xList.length ? xList.map(n => chip(n, 'bg-rose-100 text-rose-800')).join('') : `<span class="text-xs text-rose-700/60">없음</span>`;
       document.getElementById('adm-u-list').innerHTML = uList.length ? uList.map(n => chip(n, 'bg-slate-200/80 text-slate-600')).join('') : `<span class="text-xs text-slate-400">전원 응답 완료!</span>`;
       openModal('availDateModal');
@@ -2330,7 +2469,12 @@
       const target = adminModeActive ? availTargetUser : session.currentUser;
       if (!state.availability[activeAvailModalDate]) state.availability[activeAvailModalDate] = {};
       if (mode === 'CLEAR') delete state.availability[activeAvailModalDate][target];
-      else state.availability[activeAvailModalDate][target] = mode;
+      else if (mode === 'X') state.availability[activeAvailModalDate][target] = { status: 'X', timeSlot: 'all', memo: '' };
+      else {
+        const memo = (modalTimeDraft.adm.memo || '').trim();
+        const slot = memo ? 'memo' : (modalTimeDraft.adm.slot || 'all');
+        state.availability[activeAvailModalDate][target] = { status: 'O', timeSlot: slot, memo };
+      }
       saveState(); renderAvailability(); openAvailDateModal(activeAvailModalDate);
     }
 
