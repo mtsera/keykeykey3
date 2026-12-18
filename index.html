@@ -1349,6 +1349,23 @@
               </span>
             `).join("") || `<span class="text-xs text-amber-700">아직 참여자가 없습니다.</span>`}
           </div>
+          ${isAdminActive() ? `
+            <div class="mt-3 p-2.5 rounded-xl bg-amber-50 border border-amber-300/80 space-y-1.5">
+              <div class="text-[11px] font-bold text-amber-950">👑 참여자 추가 (관리자 전용)</div>
+              <div class="flex gap-1.5">
+                <select id="evd-add-p-select" class="input-warm !py-1.5 text-xs flex-1 min-w-0">
+                  <option value="">모임원 선택...</option>
+                  ${(state.members || []).filter(m => !(ev.participants || []).includes(m.nickname)).map(m =>
+                    `<option value="${esc(m.nickname)}">${m.isAdmin ? "👑 " : ""}${esc(m.nickname)}</option>`
+                  ).join("")}
+                </select>
+                <button type="button" id="evd-add-p-btn" class="btn-dark px-3 py-1.5 text-xs whitespace-nowrap">+ 추가</button>
+              </div>
+              ${(state.members || []).every(m => (ev.participants || []).includes(m.nickname))
+                ? `<div class="text-[11px] text-amber-700">모든 모임원이 이미 참여 중입니다.</div>`
+                : `<div class="text-[11px] text-amber-700">추가하면 해당 모임원의 마지막 참여일도 함께 업데이트됩니다.</div>`}
+            </div>
+          ` : ""}
         </div>
 
         <div class="flex flex-wrap gap-2 justify-between items-center pt-2 border-t border-amber-200">
@@ -1394,6 +1411,25 @@
           openEventDetailModal(ev.id);
           refreshAllUI();
         });
+      });
+      document.getElementById("evd-add-p-btn")?.addEventListener("click", () => {
+        const sel = document.getElementById("evd-add-p-select");
+        const target = sel ? sel.value.trim() : "";
+        if (!target) {
+          showToast("추가할 모임원을 선택해 주세요.");
+          return;
+        }
+        if (!Array.isArray(ev.participants)) ev.participants = [];
+        if (ev.participants.includes(target)) {
+          showToast(`${target}님은 이미 참여 중입니다.`);
+          return;
+        }
+        ev.participants.push(target);
+        updateMemberLastParticipated(target, ev.date);
+        commitState();
+        openEventDetailModal(ev.id);
+        refreshAllUI();
+        showToast(`${target}님을 참여자로 추가했습니다.`);
       });
       document.getElementById("evd-coop-avail")?.addEventListener("click", () => openCoopAvailModal(ev.id));
       document.getElementById("evd-toggle-status")?.addEventListener("click", () => {
