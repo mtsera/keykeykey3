@@ -1619,7 +1619,8 @@
     }
 
     function openCoopAvailModal(evId, localSlot = "all", localMemo = "") {
-      const ev = (state.events || []).find(x => x.id === evId);
+      const getLiveEv = () => (state.events || []).find(x => x.id === evId) || null;
+      const ev = getLiveEv();
       if (!ev) return;
       const getLiveCa = () => {
         if (!state.coopAvailability) state.coopAvailability = {};
@@ -1627,6 +1628,9 @@
         return state.coopAvailability[evId];
       };
       const ca = getLiveCa();
+      const participants = Array.isArray(ev.participants) ? ev.participants : [];
+      const isParticipant = participants.includes(session.user);
+      const canEdit = isParticipant || isAdminActive();
 
       const dates = [];
       let cur = new Date(ev.date + "T00:00:00");
@@ -1638,24 +1642,32 @@
 
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-black text-lg text-violet-950">일협 가능일정: ${esc(ev.title)}</h3>
+          <div>
+            <h3 class="font-black text-lg text-violet-950">일협 가능일정: ${esc(ev.title)}</h3>
+            <p class="text-[11px] text-violet-700">일정 참여자(${participants.length}명): ${esc(participants.join(", ") || "없음")}</p>
+          </div>
           <button type="button" id="ca-close" class="font-bold text-lg px-2">✕</button>
         </div>
-        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 mb-3 space-y-2">
-          <div class="text-[11px] font-bold text-amber-800">가능(O) 클릭 시 함께 저장할 시간대:</div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button type="button" id="ca-slot-all" class="px-2.5 py-1 rounded-lg text-xs font-bold ${localSlot === "all" && !localMemo.trim() ? "bg-yellow-400 text-amber-950" : "bg-white border border-amber-200 text-amber-800"}">하루종일</button>
-            <button type="button" id="ca-slot-12" class="px-2.5 py-1 rounded-lg text-xs font-bold ${localSlot === "after12" ? "bg-yellow-400 text-amber-950" : "bg-white border border-amber-200 text-amber-800"}">12시 이후</button>
-            <button type="button" id="ca-slot-18" class="px-2.5 py-1 rounded-lg text-xs font-bold ${localSlot === "after18" ? "bg-yellow-400 text-amber-950" : "bg-white border border-amber-200 text-amber-800"}">저녁 6시 이후</button>
-            <input id="ca-memo" type="text" class="input-warm !w-auto flex-1 min-w-[140px] !py-1 text-xs" placeholder="기타 메모" value="${esc(localMemo)}" />
+        ${canEdit ? `
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 mb-3 space-y-2">
+            <div class="text-[11px] font-bold text-amber-800">가능(O) 클릭 시 함께 저장할 시간대 (가능일정 탭과 동기화):</div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" id="ca-slot-all" class="px-2.5 py-1 rounded-lg text-xs font-bold ${localSlot === "all" && !localMemo.trim() ? "bg-yellow-400 text-amber-950" : "bg-white border border-amber-200 text-amber-800"}">하루종일</button>
+              <button type="button" id="ca-slot-12" class="px-2.5 py-1 rounded-lg text-xs font-bold ${localSlot === "after12" ? "bg-yellow-400 text-amber-950" : "bg-white border border-amber-200 text-amber-800"}">12시 이후</button>
+              <button type="button" id="ca-slot-18" class="px-2.5 py-1 rounded-lg text-xs font-bold ${localSlot === "after18" ? "bg-yellow-400 text-amber-950" : "bg-white border border-amber-200 text-amber-800"}">저녁 6시 이후</button>
+              <input id="ca-memo" type="text" class="input-warm !w-auto flex-1 min-w-[140px] !py-1 text-xs" placeholder="기타 메모" value="${esc(localMemo)}" />
+            </div>
           </div>
-        </div>
-        <p class="text-xs text-violet-800 mb-2">기간(${ev.date} ~ ${ev.endDate}) 중 내 가능 여부를 선택하세요.</p>
+          <p class="text-xs text-violet-800 mb-2">기간(${ev.date} ~ ${ev.endDate}) 중 내 가능 여부를 선택하세요.</p>
+        ` : `
+          <p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 mb-3">이 일협 일정에 <strong>참여 신청</strong>한 멤버만 가능일정을 입력·수정할 수 있습니다. (참여자 응답 조회만 가능)</p>
+        `}
         <div class="space-y-2 max-h-80 overflow-y-auto">
           ${dates.map(ds => {
             const dayMap = ca[ds] || {};
-            const myVal = normalizeAvailEntry(dayMap[session.user]);
-            const entries = Object.entries(dayMap).map(([u, raw]) => {
+            const participantEntries = Object.entries(dayMap).filter(([u]) => participants.includes(u));
+            const myVal = normalizeAvailEntry(dayMap[session.user] || state.availability?.[ds]?.[session.user]);
+            const entries = participantEntries.map(([u, raw]) => {
               const v = normalizeAvailEntry(raw);
               return `<span class="badge ${v.status === "X" ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800"}">${esc(u)} ${v.status === "X" ? "X" : availSlotLabel(v)}</span>`;
             }).join(" ");
@@ -1663,13 +1675,15 @@
               <div class="p-2.5 rounded-xl border border-violet-200 bg-violet-50/40">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-bold text-sm text-violet-950">${ds}</span>
-                  <div class="flex gap-1">
-                    <button type="button" data-ca-o="${ds}" class="px-2 py-1 rounded text-xs font-bold ${myVal?.status === "O" ? "bg-emerald-600 text-white" : "bg-white border border-emerald-300 text-emerald-800"}">가능(O)</button>
-                    <button type="button" data-ca-x="${ds}" class="px-2 py-1 rounded text-xs font-bold ${myVal?.status === "X" ? "bg-rose-600 text-white" : "bg-white border border-rose-300 text-rose-700"}">불가(X)</button>
-                    ${myVal ? `<button type="button" data-ca-clr="${ds}" class="px-2 py-1 rounded text-xs font-bold bg-amber-100 text-amber-800">해제</button>` : ""}
-                  </div>
+                  ${canEdit ? `
+                    <div class="flex gap-1">
+                      <button type="button" data-ca-o="${ds}" class="px-2 py-1 rounded text-xs font-bold ${myVal?.status === "O" ? "bg-emerald-600 text-white" : "bg-white border border-emerald-300 text-emerald-800"}">가능(O)</button>
+                      <button type="button" data-ca-x="${ds}" class="px-2 py-1 rounded text-xs font-bold ${myVal?.status === "X" ? "bg-rose-600 text-white" : "bg-white border border-rose-300 text-rose-700"}">불가(X)</button>
+                      ${myVal ? `<button type="button" data-ca-clr="${ds}" class="px-2 py-1 rounded text-xs font-bold bg-amber-100 text-amber-800">해제</button>` : ""}
+                    </div>
+                  ` : ""}
                 </div>
-                <div class="flex flex-wrap gap-1 mt-2">${entries || `<span class="text-[11px] text-amber-700">응답 없음</span>`}</div>
+                <div class="flex flex-wrap gap-1 mt-2">${entries || `<span class="text-[11px] text-amber-700">참여자 응답 없음</span>`}</div>
               </div>
             `;
           }).join("")}
@@ -1678,6 +1692,20 @@
 
       let curSlot = localSlot;
       let curMemo = localMemo;
+      const syncCoopSync = (ds, entryOrNull) => {
+        const liveCa = getLiveCa();
+        if (!liveCa[ds]) liveCa[ds] = {};
+        if (!state.availability) state.availability = {};
+        if (!state.availability[ds]) state.availability[ds] = {};
+        if (entryOrNull) {
+          liveCa[ds][session.user] = entryOrNull;
+          state.availability[ds][session.user] = { ...entryOrNull };
+        } else {
+          delete liveCa[ds][session.user];
+          delete state.availability[ds][session.user];
+        }
+      };
+
       document.getElementById("ca-close")?.addEventListener("click", closeModal);
       document.getElementById("ca-slot-all")?.addEventListener("click", () => { openCoopAvailModal(evId, "all", ""); });
       document.getElementById("ca-slot-12")?.addEventListener("click", () => { openCoopAvailModal(evId, "after12", curMemo); });
@@ -1686,33 +1714,51 @@
 
       document.querySelectorAll("[data-ca-o]").forEach(btn => {
         btn.addEventListener("click", () => {
-          const liveCa = getLiveCa();
+          if (!canEdit) return;
           const ds = btn.dataset.caO;
-          if (!liveCa[ds]) liveCa[ds] = {};
           const trimmed = curMemo.trim();
-          liveCa[ds][session.user] = { status: "O", timeSlot: trimmed ? "memo" : curSlot, memo: trimmed };
+          syncCoopSync(ds, { status: "O", timeSlot: trimmed ? "memo" : curSlot, memo: trimmed });
           commitState();
           openCoopAvailModal(evId, curSlot, curMemo);
+          if (activeTab === "availability") renderActiveTab();
         });
       });
       document.querySelectorAll("[data-ca-x]").forEach(btn => {
         btn.addEventListener("click", () => {
-          const liveCa = getLiveCa();
+          if (!canEdit) return;
           const ds = btn.dataset.caX;
-          if (!liveCa[ds]) liveCa[ds] = {};
-          liveCa[ds][session.user] = { status: "X", timeSlot: "all", memo: "" };
+          syncCoopSync(ds, { status: "X", timeSlot: "all", memo: "" });
           commitState();
           openCoopAvailModal(evId, curSlot, curMemo);
+          if (activeTab === "availability") renderActiveTab();
         });
       });
       document.querySelectorAll("[data-ca-clr]").forEach(btn => {
         btn.addEventListener("click", () => {
-          const liveCa = getLiveCa();
+          if (!canEdit) return;
           const ds = btn.dataset.caClr;
-          if (liveCa[ds]) delete liveCa[ds][session.user];
+          syncCoopSync(ds, null);
           commitState();
           openCoopAvailModal(evId, curSlot, curMemo);
+          if (activeTab === "availability") renderActiveTab();
         });
+      });
+    }
+
+    function syncUserAvailabilityToCoop(ds, entryOrNull) {
+      if (!state.coopAvailability) state.coopAvailability = {};
+      (state.events || []).forEach(ev => {
+        if (ev.status !== "coop") return;
+        const s = ev.date || "";
+        const e = ev.endDate || s;
+        if (ds >= s && ds <= e) {
+          const participants = Array.isArray(ev.participants) ? ev.participants : [];
+          if (!participants.includes(session.user)) return;
+          if (!state.coopAvailability[ev.id]) state.coopAvailability[ev.id] = {};
+          if (!state.coopAvailability[ev.id][ds]) state.coopAvailability[ev.id][ds] = {};
+          if (entryOrNull) state.coopAvailability[ev.id][ds][session.user] = { ...entryOrNull };
+          else delete state.coopAvailability[ev.id][ds][session.user];
+        }
       });
     }
 
@@ -1745,7 +1791,14 @@
         </div>
 
         <div class="mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200">
-          <div class="text-xs font-black text-amber-900 mb-1.5">📅 이날의 모임 일정 (${dayEvents.length}건)</div>
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
+            <span class="text-xs font-black text-amber-900">📅 이날의 모임 일정 (${dayEvents.length}건)</span>
+            <div class="flex items-center gap-1">
+              ${dayEvents.filter(e => e.status === "recruiting").length ? `<span class="badge bg-emerald-100 text-emerald-800">모집 ${dayEvents.filter(e => e.status === "recruiting").length}</span>` : ""}
+              ${dayEvents.filter(e => e.status === "closed").length ? `<span class="badge bg-slate-200 text-slate-700">마감 ${dayEvents.filter(e => e.status === "closed").length}</span>` : ""}
+              ${dayEvents.filter(e => e.status === "coop").length ? `<span class="badge bg-violet-100 text-violet-800">일협 ${dayEvents.filter(e => e.status === "coop").length}</span>` : ""}
+            </div>
+          </div>
           ${dayEvents.length === 0 ? `<p class="text-xs text-amber-700">등록된 모임 일정이 없습니다.</p>` : `
             <div class="space-y-1.5">
               ${dayEvents.map(ev => `
@@ -1815,7 +1868,9 @@
         if (!state.availability) state.availability = {};
         if (!state.availability[ds]) state.availability[ds] = {};
         const trimmed = modalMemo.trim();
-        state.availability[ds][session.user] = { status: "O", timeSlot: trimmed ? "memo" : modalSlot, memo: trimmed };
+        const entryO = { status: "O", timeSlot: trimmed ? "memo" : modalSlot, memo: trimmed };
+        state.availability[ds][session.user] = entryO;
+        syncUserAvailabilityToCoop(ds, entryO);
         commitState();
         openAvailDayModal(ds);
         renderActiveTab();
@@ -1824,7 +1879,9 @@
       document.getElementById("avd-save-x")?.addEventListener("click", () => {
         if (!state.availability) state.availability = {};
         if (!state.availability[ds]) state.availability[ds] = {};
-        state.availability[ds][session.user] = { status: "X", timeSlot: "all", memo: "" };
+        const entryX = { status: "X", timeSlot: "all", memo: "" };
+        state.availability[ds][session.user] = entryX;
+        syncUserAvailabilityToCoop(ds, entryX);
         commitState();
         openAvailDayModal(ds);
         renderActiveTab();
@@ -1832,6 +1889,7 @@
       });
       document.getElementById("avd-clear")?.addEventListener("click", () => {
         if (state.availability?.[ds]) delete state.availability[ds][session.user];
+        syncUserAvailabilityToCoop(ds, null);
         commitState();
         openAvailDayModal(ds);
         renderActiveTab();
@@ -1850,13 +1908,18 @@
         const entries = Object.entries(dayMap).map(([u, raw]) => [u, normalizeAvailEntry(raw)]).filter(([, v]) => v);
         const oList = entries.filter(([, v]) => v.status === "O");
         const xList = entries.filter(([, v]) => v.status === "X");
-        const dayEvCount = (state.events || []).filter(ev => ds >= (ev.date || "") && ds <= (ev.endDate || ev.date || "")).length;
+        const dayEvs = (state.events || []).filter(ev => ds >= (ev.date || "") && ds <= (ev.endDate || ev.date || ""));
+        const recCnt = dayEvs.filter(ev => ev.status === "recruiting").length;
+        const closedCnt = dayEvs.filter(ev => ev.status === "closed").length;
+        const coopCnt = dayEvs.filter(ev => ev.status === "coop").length;
         cells += `
           <div class="cal-cell ${ds === TODAY_ISO ? "today" : ""}" data-avail-day="${ds}">
             <div class="flex items-center justify-between gap-0.5">
               <span class="text-[11px] font-bold text-amber-900">${d}</span>
-              <div class="flex items-center gap-0.5">
-                ${dayEvCount ? `<span class="text-[9px] font-bold px-1 rounded bg-yellow-200 text-amber-950">일정${dayEvCount}</span>` : ""}
+              <div class="flex items-center gap-0.5 flex-wrap justify-end">
+                ${recCnt ? `<span class="text-[9px] font-bold px-1 rounded bg-emerald-100 text-emerald-800">모집${recCnt}</span>` : ""}
+                ${closedCnt ? `<span class="text-[9px] font-bold px-1 rounded bg-slate-200 text-slate-700">마감${closedCnt}</span>` : ""}
+                ${coopCnt ? `<span class="text-[9px] font-bold px-1 rounded bg-violet-100 text-violet-800">일협${coopCnt}</span>` : ""}
                 ${oList.length ? `<span class="text-[10px] font-bold text-emerald-700">O${oList.length}</span>` : ""}
               </div>
             </div>
@@ -1936,12 +1999,21 @@
           const cur = normalizeAvailEntry(state.availability[ds][session.user]);
           if (availMode === "O") {
             const trimmed = availMemo.trim();
-            state.availability[ds][session.user] = { status: "O", timeSlot: trimmed ? "memo" : availSlot, memo: trimmed };
+            const entryO = { status: "O", timeSlot: trimmed ? "memo" : availSlot, memo: trimmed };
+            state.availability[ds][session.user] = entryO;
+            syncUserAvailabilityToCoop(ds, entryO);
           } else if (availMode === "X") {
-            if (cur && cur.status === "X") delete state.availability[ds][session.user];
-            else state.availability[ds][session.user] = { status: "X", timeSlot: "all", memo: "" };
+            if (cur && cur.status === "X") {
+              delete state.availability[ds][session.user];
+              syncUserAvailabilityToCoop(ds, null);
+            } else {
+              const entryX = { status: "X", timeSlot: "all", memo: "" };
+              state.availability[ds][session.user] = entryX;
+              syncUserAvailabilityToCoop(ds, entryX);
+            }
           } else if (availMode === "clear") {
             delete state.availability[ds][session.user];
+            syncUserAvailabilityToCoop(ds, null);
           }
           commitState();
           renderAvailability(main);
@@ -2672,7 +2744,6 @@
           </div>
           <button type="button" id="cp-close" class="text-amber-700 font-bold text-lg px-2">✕</button>
         </div>
-        ${mem.lastParticipatedDate ? `<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">마지막 참여 일정: <strong>${esc(mem.lastParticipatedDate)}</strong></p>` : ""}
         <form id="cp-form" class="space-y-3">
           <div>
             <label for="cp-current" class="block text-xs font-bold text-amber-900 mb-1">현재 비밀번호</label>
