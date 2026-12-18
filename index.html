@@ -214,23 +214,25 @@
 
     <!-- Top Header -->
     <header class="sticky top-0 z-40 bg-[#FAF9F2]/95 backdrop-blur border-b border-amber-200/80">
-      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2 sm:gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-10 h-10 rounded-xl overflow-hidden border border-yellow-300 bg-yellow-100 flex-shrink-0 flex items-center justify-center">
             <img id="header-logo-img" src="10396.jpg" alt="logo" class="w-full h-full object-cover" />
             <div id="header-logo-fallback" style="display:none;" class="w-full h-full items-center justify-center text-lg">🔑</div>
           </div>
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 sm:gap-2">
               <span id="header-site-name" class="font-black text-base md:text-lg text-amber-950 truncate">keykeykey3</span>
               <span id="sync-badge" class="badge bg-amber-100 text-amber-800 border border-amber-200">연결 중...</span>
             </div>
-            <p class="text-[11px] text-amber-700 truncate">우리만의 방탈출 모임 관리</p>
+            <div class="flex items-center gap-1.5 mt-0.5 min-w-0">
+              <button id="user-badge" type="button" title="클릭하여 내 비밀번호 변경" aria-label="내 정보 및 비밀번호 변경" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-yellow-100 hover:bg-yellow-200 active:scale-95 text-amber-950 border border-yellow-300 text-[11px] font-bold transition cursor-pointer max-w-full min-w-0"></button>
+              <span class="hidden sm:inline text-[11px] text-amber-700 truncate">· 눌러서 비밀번호 변경</span>
+            </div>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 flex-shrink-0">
-          <span id="user-badge" class="hidden sm:inline-flex badge bg-yellow-100 text-amber-950 border border-yellow-300 py-1 px-2.5 text-xs"></span>
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           <button id="btn-admin-toggle" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-bold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100">🔒 관리자 모드</button>
           <button id="btn-logout" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border border-amber-200 bg-white text-amber-900 hover:bg-amber-50">로그아웃</button>
         </div>
@@ -323,11 +325,11 @@
         site: {
           name: "keykeykey3",
           inviteCode: "0825",
+          adminPin: "1234",
           logoUrl: "10396.jpg",
           coverUrl: "10400.jpg",
           coverTitle: "🎄 크리스마스 시즌 방탈출 모임",
-          coverCaption: "함께 열쇠를 찾고, 따뜻한 연말을 보내요!",
-          coverEventDate: "2026-12-25"
+          coverCaption: "함께 열쇠를 찾고, 따뜻한 연말을 보내요!"
         },
         members: INITIAL_MEMBERS.map(m => ({ ...m })),
         events: [],
@@ -616,6 +618,10 @@
       return isAdminUser() && session.adminMode;
     }
 
+    function getGlobalAdminPin() {
+      return String(state.site?.adminPin || "1234");
+    }
+
     function formatTime24(timeStr) {
       if (!timeStr) return "";
       const s = String(timeStr).trim();
@@ -708,16 +714,6 @@
       return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     }
 
-    function dDayText(targetDate) {
-      if (!targetDate) return "";
-      const now = new Date(TODAY_ISO + "T00:00:00");
-      const t = new Date(targetDate + "T00:00:00");
-      const diff = Math.round((t - now) / 86400000);
-      if (diff === 0) return "D-DAY";
-      if (diff > 0) return `D-${diff}`;
-      return `D+${Math.abs(diff)}`;
-    }
-
     function normalizeAvailEntry(raw) {
       if (!raw) return null;
       if (typeof raw === "string") {
@@ -790,7 +786,10 @@
       appShell.classList.remove("hidden");
 
       const mem = getCurrentMember();
-      document.getElementById("user-badge").textContent = mem.isAdmin ? `👑 ${mem.nickname}` : `🙂 ${mem.nickname}`;
+      const userBadgeBtn = document.getElementById("user-badge");
+      if (userBadgeBtn) {
+        userBadgeBtn.innerHTML = `<span class="truncate">${mem.isAdmin ? "👑" : "🙂"} ${esc(mem.nickname)}</span><span class="text-[10px] text-amber-700 flex-shrink-0">▾</span>`;
+      }
       const adminBtn = document.getElementById("btn-admin-toggle");
       const tabMembers = document.getElementById("tab-members");
       const tabSettings = document.getElementById("tab-settings");
@@ -876,7 +875,6 @@
       const recCoop = monthEvents.filter(ev => ev.status === "coop" && isEventRecruiting(ev)).length;
       const totalRec = recNormal + recCoop;
       const todayAtt = normalizeAttList(state.attendance?.[TODAY_ISO]).length;
-      const dd = dDayText(state.site?.coverEventDate);
 
       const upcoming = (state.events || [])
         .filter(ev => (ev.endDate || ev.date) >= TODAY_ISO)
@@ -891,7 +889,6 @@
               <div class="text-5xl mb-2">🎄🔑</div>
               <div class="font-black text-xl">${esc(state.site?.coverTitle || "keykeykey3")}</div>
             </div>
-            ${dd ? `<span class="absolute top-3 right-3 badge bg-amber-950/90 text-yellow-200 text-xs px-3 py-1">${esc(dd)}</span>` : ""}
             ${isAdminActive() ? `<button id="home-btn-edit-cover" type="button" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-amber-950/85 hover:bg-amber-950 text-yellow-200 text-xs font-bold shadow">📷 커버/사진 변경</button>` : ""}
           </div>
           <div class="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -1011,10 +1008,6 @@
             <label class="block text-xs font-bold text-amber-900 mb-1">커버 문구</label>
             <input id="qc-caption" type="text" class="input-warm" value="${esc(s.coverCaption || "")}" />
           </div>
-          <div>
-            <label class="block text-xs font-bold text-amber-900 mb-1">디데이 날짜</label>
-            <input id="qc-date" type="date" class="input-warm" value="${esc(s.coverEventDate || "2026-12-25")}" />
-          </div>
           <div class="flex justify-end gap-2 pt-2">
             <button type="button" id="qc-cancel" class="px-4 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">취소</button>
             <button type="submit" class="btn-primary px-5 py-2 text-xs">바로 저장</button>
@@ -1054,8 +1047,7 @@
           ...state.site,
           coverUrl: pendingCoverUrl,
           coverTitle: document.getElementById("qc-title").value.trim(),
-          coverCaption: document.getElementById("qc-caption").value.trim(),
-          coverEventDate: document.getElementById("qc-date").value
+          coverCaption: document.getElementById("qc-caption").value.trim()
         };
         if (!commitState()) {
           state.site = prevSite;
@@ -2349,12 +2341,9 @@
             <input id="mf-memo" type="text" class="input-warm" value="${esc(m?.adminMemo || "")}" placeholder="개인정보 보안을 위해 민감정보는 비공개 시트 권장" />
           </div>
           <label class="flex items-center gap-2 text-xs font-bold">
-            <input id="mf-admin" type="checkbox" ${m?.isAdmin ? "checked" : ""} /> 관리자 권한 부여 (PIN)
+            <input id="mf-admin" type="checkbox" ${m?.isAdmin ? "checked" : ""} /> 관리자 권한 부여 (공통 PIN 사용)
           </label>
-          <div id="mf-pin-wrap" class="${m?.isAdmin ? "" : "hidden"}">
-            <label class="block text-xs font-bold mb-1">관리자 PIN</label>
-            <input id="mf-pin" type="text" class="input-warm" value="${esc(m?.adminPin || "1234")}" />
-          </div>
+          <p class="text-[11px] text-amber-700">모든 관리자는 <strong>사이트 관리</strong>에 설정된 하나의 공통 PIN 번호를 함께 사용합니다.</p>
           <div class="flex justify-between items-center pt-2">
             ${(isEdit && m.nickname !== "왕머리") ? `<button type="button" id="mf-del" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">삭제</button>` : `<div></div>`}
             <div class="flex gap-2">
@@ -2365,9 +2354,6 @@
         </form>
       `);
       document.getElementById("mf-clear-last")?.addEventListener("click", () => { document.getElementById("mf-last").value = ""; });
-      document.getElementById("mf-admin")?.addEventListener("change", (e) => {
-        document.getElementById("mf-pin-wrap").classList.toggle("hidden", !e.target.checked);
-      });
       document.getElementById("mf-cancel")?.addEventListener("click", closeModal);
       document.getElementById("mf-del")?.addEventListener("click", () => {
         state.members = state.members.filter(x => x.nickname !== m.nickname);
@@ -2387,7 +2373,7 @@
           lastParticipatedDate: document.getElementById("mf-last").value,
           adminMemo: document.getElementById("mf-memo").value.trim(),
           isAdmin: isAdm,
-          adminPin: isAdm ? (document.getElementById("mf-pin").value.trim() || "1234") : ""
+          adminPin: ""
         };
         if (isEdit) {
           const idx = state.members.findIndex(x => x.nickname === m.nickname);
@@ -2421,7 +2407,7 @@
           </div>
 
           <form id="site-form" class="space-y-4">
-            <div class="grid sm:grid-cols-2 gap-3">
+            <div class="grid sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs font-bold mb-1">사이트 이름</label>
                 <input id="sf-name" type="text" class="input-warm" value="${esc(s.name || "keykeykey3")}" ${editable ? "" : "disabled"} />
@@ -2429,6 +2415,10 @@
               <div>
                 <label class="block text-xs font-bold mb-1">초대 코드 (아이디 생성용)</label>
                 <input id="sf-invite" type="text" class="input-warm" value="${esc(s.inviteCode || "0825")}" ${editable ? "" : "disabled"} />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">공통 관리자 PIN (전체 관리자 동일)</label>
+                <input id="sf-admin-pin" type="text" inputmode="numeric" class="input-warm" value="${esc(s.adminPin || "1234")}" ${editable ? "" : "disabled"} placeholder="예: 1234" />
               </div>
             </div>
 
@@ -2487,10 +2477,6 @@
             <div>
               <label class="block text-xs font-bold mb-1">홈 커버 문구</label>
               <input id="sf-ccaption" type="text" class="input-warm" value="${esc(s.coverCaption || "")}" ${editable ? "" : "disabled"} />
-            </div>
-            <div>
-              <label class="block text-xs font-bold mb-1">시즌 디데이 날짜</label>
-              <input id="sf-cdate" type="date" class="input-warm" value="${esc(s.coverEventDate || "2026-12-25")}" ${editable ? "" : "disabled"} />
             </div>
 
             ${editable
@@ -2601,11 +2587,11 @@
         state.site = {
           name: document.getElementById("sf-name").value.trim() || "keykeykey3",
           inviteCode: document.getElementById("sf-invite").value.trim() || "0825",
+          adminPin: document.getElementById("sf-admin-pin").value.trim() || "1234",
           logoUrl: typedLogo || pendingLogo || "10396.jpg",
           coverUrl: typedCover || pendingCover || "10400.jpg",
           coverTitle: document.getElementById("sf-ctitle").value.trim(),
-          coverCaption: document.getElementById("sf-ccaption").value.trim(),
-          coverEventDate: document.getElementById("sf-cdate").value
+          coverCaption: document.getElementById("sf-ccaption").value.trim()
         };
         if (!commitState()) {
           state.site = prevSite;
@@ -2670,6 +2656,103 @@
           state.availability = {};
           showToast("일정·게시판·출석·가능일정이 모두 초기화되었습니다.");
         });
+      });
+    }
+
+    function openChangePasswordModal() {
+      const getLiveMe = () => state.members.find(m => m.nickname === session.user) || null;
+      const mem = getLiveMe();
+      if (!mem) return;
+
+      openModal(`
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-black text-lg text-amber-950">내 정보 · 비밀번호 변경</h3>
+            <p class="text-xs text-amber-700 mt-0.5">${mem.isAdmin ? "👑 " : "🙂 "}<strong>${esc(mem.nickname)}</strong> · ${mem.isAdmin ? "관리자" : "일반 모임원"}${mem.joinDate ? ` · 가입일 ${esc(mem.joinDate)}` : ""}</p>
+          </div>
+          <button type="button" id="cp-close" class="text-amber-700 font-bold text-lg px-2">✕</button>
+        </div>
+        ${mem.lastParticipatedDate ? `<p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">마지막 참여 일정: <strong>${esc(mem.lastParticipatedDate)}</strong></p>` : ""}
+        <form id="cp-form" class="space-y-3">
+          <div>
+            <label for="cp-current" class="block text-xs font-bold text-amber-900 mb-1">현재 비밀번호</label>
+            <input id="cp-current" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" class="input-warm" placeholder="현재 비밀번호 입력" required />
+          </div>
+          <div>
+            <label for="cp-new" class="block text-xs font-bold text-amber-900 mb-1">새 비밀번호 (4~12자리)</label>
+            <input id="cp-new" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" class="input-warm" placeholder="새 비밀번호 입력 (숫자 4자리 권장)" required />
+          </div>
+          <div>
+            <label for="cp-confirm" class="block text-xs font-bold text-amber-900 mb-1">새 비밀번호 확인</label>
+            <input id="cp-confirm" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password" class="input-warm" placeholder="새 비밀번호 다시 입력" required />
+          </div>
+          <label class="flex items-center gap-2 text-xs font-bold text-amber-800 cursor-pointer">
+            <input id="cp-show" type="checkbox" />
+            비밀번호 표시
+          </label>
+          <p id="cp-error" class="text-xs font-bold text-rose-600 hidden"></p>
+          ${mem.isAdmin ? `<p class="text-[11px] text-amber-700 bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2">※ 여기서 변경되는 값은 <strong>개인 로그인 비밀번호</strong>입니다. 공통 관리자 PIN은 <strong>사이트 관리</strong> 탭에서 별도로 바꿀 수 있습니다.</p>` : ""}
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="cp-cancel" class="px-4 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">취소</button>
+            <button type="submit" class="btn-primary px-5 py-2 text-xs">비밀번호 변경</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById("cp-close")?.addEventListener("click", closeModal);
+      document.getElementById("cp-cancel")?.addEventListener("click", closeModal);
+      document.getElementById("cp-show")?.addEventListener("change", (e) => {
+        const t = e.target.checked ? "text" : "password";
+        ["cp-current", "cp-new", "cp-confirm"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.type = t;
+        });
+      });
+      document.getElementById("cp-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const err = document.getElementById("cp-error");
+        const showErr = (msg) => {
+          err.textContent = msg;
+          err.classList.remove("hidden");
+        };
+        const liveMem = getLiveMe();
+        if (!liveMem) {
+          closeModal();
+          showToast("로그인 정보를 찾을 수 없습니다.");
+          return;
+        }
+        const curPw = document.getElementById("cp-current").value.trim();
+        const newPw = document.getElementById("cp-new").value.trim();
+        const confPw = document.getElementById("cp-confirm").value.trim();
+
+        if (String(liveMem.password) !== curPw) {
+          showErr("현재 비밀번호가 올바르지 않습니다.");
+          return;
+        }
+        if (newPw.length < 4) {
+          showErr("새 비밀번호는 4자리 이상으로 입력해 주세요.");
+          return;
+        }
+        if (newPw !== confPw) {
+          showErr("새 비밀번호와 확인 입력이 일치하지 않습니다.");
+          return;
+        }
+        if (newPw === curPw) {
+          showErr("현재 비밀번호와 다른 비밀번호를 입력해 주세요.");
+          return;
+        }
+
+        err.classList.add("hidden");
+        const prevPw = liveMem.password;
+        liveMem.password = newPw;
+        const saved = commitState();
+        if (!saved) {
+          liveMem.password = prevPw;
+          showErr("저장 용량 한도 등으로 변경을 저장하지 못했습니다. 다시 시도해 주세요.");
+          return;
+        }
+        closeModal();
+        showToast("비밀번호가 변경되었습니다!");
       });
     }
 
@@ -2743,6 +2826,11 @@
         showToast("아이디 생성이 완료되었습니다!");
       });
 
+      document.getElementById("user-badge").addEventListener("click", () => {
+        if (!getCurrentMember()) return;
+        openChangePasswordModal();
+      });
+
       document.getElementById("btn-logout").addEventListener("click", () => {
         session = { user: null, adminMode: false };
         settingsDirty = false;
@@ -2776,7 +2864,7 @@
         document.getElementById("pin-form").addEventListener("submit", (e) => {
           e.preventDefault();
           const val = document.getElementById("pin-input").value.trim();
-          if (val !== String(mem.adminPin || "1234")) {
+          if (val !== getGlobalAdminPin()) {
             const pe = document.getElementById("pin-err");
             pe.textContent = "PIN 번호가 일치하지 않습니다.";
             pe.classList.remove("hidden");
