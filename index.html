@@ -414,6 +414,8 @@
     let memberSearch = "";
     let memberSort = "default";
     let settingsDirty = false;
+    let openDetailEventId = null;
+    let openDetailEventSig = "";
 
     let db = null;
     let stateDocRef = null;
@@ -614,11 +616,38 @@
       return isAdminUser() && session.adminMode;
     }
 
+    function formatTime24(timeStr) {
+      if (!timeStr) return "";
+      const s = String(timeStr).trim();
+      if (!s) return "";
+      let m = s.match(/^(\d{1,2}):(\d{1,2})(?::\d{1,2})?$/);
+      if (m) {
+        const h = Number(m[1]);
+        const min = Number(m[2]);
+        if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+          return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+        }
+      }
+      m = s.match(/(오전|오후|AM|PM)?\s*(\d{1,2}):(\d{1,2})\s*(AM|PM)?/i);
+      if (m) {
+        let h = Number(m[2]);
+        const min = Number(m[3]);
+        const marker = (m[1] || m[4] || "").toUpperCase();
+        if ((marker === "오후" || marker === "PM") && h < 12) h += 12;
+        if ((marker === "오전" || marker === "AM") && h === 12) h = 0;
+        if (h >= 0 && h <= 23 && min >= 0 && min <= 59) {
+          return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+        }
+      }
+      return s;
+    }
+
     function calcEndTime(startTime, minutes) {
-      if (!startTime || !minutes) return "";
-      const [h, m] = startTime.split(":").map(Number);
-      if (isNaN(h) || isNaN(m)) return "";
-      const total = h * 60 + m + Number(minutes);
+      const normalized = formatTime24(startTime);
+      if (!normalized || !minutes) return "";
+      const parts = normalized.split(":").map(Number);
+      if (parts.length !== 2 || isNaN(parts[0]) || isNaN(parts[1])) return "";
+      const total = parts[0] * 60 + parts[1] + Number(minutes);
       const dayAdd = Math.floor(total / 1440);
       const rem = ((total % 1440) + 1440) % 1440;
       const eh = String(Math.floor(rem / 60)).padStart(2, "0");
@@ -635,10 +664,19 @@
       return false;
     }
 
+    function formatLocation(ev) {
+      const region = (ev?.region || "").trim();
+      const store = (ev?.store || "").trim();
+      if (region && store) return `[${region}] ${store}`;
+      if (region) return `[${region}]`;
+      if (store) return store;
+      return "미정";
+    }
+
     function formatCapacity(ev) {
       const cur = (ev.participants || []).length;
       if (ev.unlimitedParticipants) return `${cur}/∞명 (최소 ${ev.minParticipants || 1}명)`;
-      return `${cur}/${ev.maxParticipants || 4}명 (${ev.minParticipants || 1}~${ev.maxParticipants || 4}명)`;
+      return `${cur}/${ev.maxParticipants || 3}명 (${ev.minParticipants || 2}~${ev.maxParticipants || 3}명)`;
     }
 
     function updateMemberLastParticipated(nickname, dStr) {
@@ -689,6 +727,8 @@
     }
 
     function openModal(html) {
+      openDetailEventId = null;
+      openDetailEventSig = "";
       const root = document.getElementById("modal-root");
       root.innerHTML = `<div class="modal-backdrop" id="modal-backdrop"><div class="modal-panel">${html}</div></div>`;
       root.classList.remove("hidden");
@@ -698,6 +738,8 @@
     }
 
     function closeModal() {
+      openDetailEventId = null;
+      openDetailEventSig = "";
       const root = document.getElementById("modal-root");
       root.classList.add("hidden");
       root.innerHTML = "";
@@ -773,6 +815,30 @@
       }
 
       renderActiveTab();
+
+      if (fromRemote && openDetailEventId) {
+        const liveEv = (state.events || []).find(x => x.id === openDetailEventId);
+        const modalRoot = document.getElementById("modal-root");
+        const isModalVisible = modalRoot && !modalRoot.classList.contains("hidden");
+        if (!isModalVisible) {
+          openDetailEventId = null;
+          openDetailEventSig = "";
+        } else if (!liveEv) {
+          closeModal();
+          showToast("일정이 삭제되었습니다.");
+        } else {
+          const nextSig = JSON.stringify(liveEv);
+          const activeId = document.activeElement?.id || "";
+          if (nextSig !== openDetailEventSig && activeId !== "evd-add-p-select") {
+            const prevSelVal = document.getElementById("evd-add-p-select")?.value || "";
+            openEventDetailModal(openDetailEventId);
+            const selAfter = document.getElementById("evd-add-p-select");
+            if (selAfter && prevSelVal && Array.from(selAfter.options).some(o => o.value === prevSelVal)) {
+              selAfter.value = prevSelVal;
+            }
+          }
+        }
+      }
     }
 
     function renderActiveTab() {
@@ -862,7 +928,7 @@
                       ${statusBadge(ev)}
                       <span class="font-bold text-sm text-amber-950 truncate">${esc(ev.title)}</span>
                     </div>
-                    <div class="text-xs text-amber-700 mt-1">${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date} ${ev.startTime || ""}`} · ${esc(ev.store || "미정")}</div>
+                    <div class="text-xs text-amber-700 mt-1">${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date}${ev.startTime ? ` ${formatTime24(ev.startTime)}` : ""}`} · ${esc(formatLocation(ev))}</div>
                   </div>
                   <div class="text-xs font-bold text-amber-900 whitespace-nowrap">${esc(formatCapacity(ev))}</div>
                 </div>
@@ -1073,7 +1139,7 @@
                 <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 flex items-center justify-between gap-2 cursor-pointer hover:bg-yellow-50" data-ev-pill="${esc(ev.id)}">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">${statusBadge(ev)}<span class="font-bold text-sm text-amber-950">${esc(ev.title)}</span></div>
-                    <div class="text-xs text-amber-700 mt-1">${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date} ${ev.startTime || ""} (${ev.durationMinutes || 0}분)`} · ${esc(ev.store || "미정")}</div>
+                    <div class="text-xs text-amber-700 mt-1">${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date}${ev.startTime ? ` ${formatTime24(ev.startTime)}` : ""} (${ev.durationMinutes || 0}분)`} · ${esc(formatLocation(ev))}</div>
                   </div>
                   <div class="text-xs font-bold text-amber-900 whitespace-nowrap">${esc(formatCapacity(ev))}</div>
                 </div>
@@ -1144,6 +1210,16 @@
       const ed = ev?.endDate || d;
       const unlimited = !!ev?.unlimitedParticipants;
       const adminEditHost = isAdminActive();
+      const parsedStart = formatTime24(ev?.startTime || "19:00") || "19:00";
+      const [startHourInit, startMinInit] = parsedStart.split(":");
+      const hourOptionsHtml = Array.from({ length: 24 }, (_, i) => {
+        const hh = String(i).padStart(2, "0");
+        return `<option value="${hh}" ${hh === startHourInit ? "selected" : ""}>${hh}시</option>`;
+      }).join("");
+      const minOptionsHtml = Array.from({ length: 60 }, (_, i) => {
+        const mm = String(i).padStart(2, "0");
+        return `<option value="${mm}" ${mm === startMinInit ? "selected" : ""}>${mm}분</option>`;
+      }).join("");
       const currentHost = isEdit ? (ev.host || session.user) : session.user;
       const hostOptionsHtml = (() => {
         if (!adminEditHost) return "";
@@ -1186,9 +1262,15 @@
             <input id="ev-title" type="text" class="input-warm" value="${esc(ev?.title || "")}" required placeholder="예: 강남 방탈출 모집" />
           </div>
 
-          <div>
-            <label class="block text-xs font-bold text-amber-900 mb-1">매장 / 장소</label>
-            <input id="ev-store" type="text" class="input-warm" value="${esc(ev?.store || "")}" placeholder="예: 키이스케이프 강남" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="ev-region" class="block text-xs font-bold text-amber-900 mb-1">지역</label>
+              <input id="ev-region" type="text" class="input-warm" value="${esc(ev?.region || "")}" placeholder="예: 강남, 홍대, 건대, 수원" />
+            </div>
+            <div>
+              <label for="ev-store" class="block text-xs font-bold text-amber-900 mb-1">매장명</label>
+              <input id="ev-store" type="text" class="input-warm" value="${esc(ev?.store || "")}" placeholder="예: 키이스케이프 강남점" />
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
@@ -1205,8 +1287,11 @@
           <div id="ev-time-section" class="${status === "coop" ? "hidden" : ""} space-y-2">
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-xs font-bold text-amber-900 mb-1">희망 시작시간</label>
-                <input id="ev-start" type="time" class="input-warm" value="${esc(ev?.startTime || "19:00")}" />
+                <label class="block text-xs font-bold text-amber-900 mb-1">희망 시작시간 (24시간)</label>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <select id="ev-start-hour" class="input-warm !px-2 text-sm" aria-label="시작 시 (24시간)">${hourOptionsHtml}</select>
+                  <select id="ev-start-min" class="input-warm !px-2 text-sm" aria-label="시작 분">${minOptionsHtml}</select>
+                </div>
               </div>
               <div>
                 <label class="block text-xs font-bold text-amber-900 mb-1">테마 시간 (분, 1분 단위)</label>
@@ -1219,11 +1304,11 @@
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-xs font-bold text-amber-900 mb-1">최소 인원</label>
-              <input id="ev-min" type="number" min="1" max="100" step="1" class="input-warm" value="${ev?.minParticipants || 2}" />
+              <input id="ev-min" type="number" min="1" max="100" step="1" class="input-warm" value="${ev?.minParticipants ?? 2}" />
             </div>
             <div>
               <label class="block text-xs font-bold text-amber-900 mb-1">최대 인원</label>
-              <input id="ev-max" type="number" min="1" max="100" step="1" class="input-warm" value="${ev?.maxParticipants || 4}" ${unlimited ? "disabled" : ""} />
+              <input id="ev-max" type="number" min="1" max="100" step="1" class="input-warm" value="${ev?.maxParticipants ?? 3}" ${unlimited ? "disabled" : ""} />
             </div>
           </div>
           <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
@@ -1254,15 +1339,22 @@
         updatePreview();
       };
 
+      const getStartTimeFromForm = () => {
+        const hh = document.getElementById("ev-start-hour")?.value || "19";
+        const mm = document.getElementById("ev-start-min")?.value || "00";
+        return `${hh}:${mm}`;
+      };
+
       const updatePreview = () => {
-        const st = document.getElementById("ev-start").value;
+        const st = getStartTimeFromForm();
         const dur = Number(document.getElementById("ev-duration").value || 0);
         const end = calcEndTime(st, dur);
-        document.getElementById("ev-endtime-preview").textContent = end ? `⏰ 예상 종료 시간: ${end}` : "시작 시간과 테마 시간(분)을 입력하세요.";
+        document.getElementById("ev-endtime-preview").textContent = end ? `⏰ ${st} ~ ${end} (24시간 기준)` : "시작 시간과 테마 시간(분)을 입력하세요.";
       };
 
       document.querySelectorAll('input[name="ev-status"]').forEach(r => r.addEventListener("change", updateFormVisibility));
-      document.getElementById("ev-start").addEventListener("input", updatePreview);
+      document.getElementById("ev-start-hour").addEventListener("change", updatePreview);
+      document.getElementById("ev-start-min").addEventListener("change", updatePreview);
       document.getElementById("ev-duration").addEventListener("input", updatePreview);
       document.getElementById("ev-unlimited").addEventListener("change", (e) => {
         document.getElementById("ev-max").disabled = e.target.checked;
@@ -1281,23 +1373,29 @@
         const edVal = st === "coop" ? (document.getElementById("ev-enddate").value || dVal) : dVal;
         const unl = document.getElementById("ev-unlimited").checked;
         const hostSelect = document.getElementById("ev-host");
+        const liveEv = isEdit ? (state.events || []).find(x => x.id === ev.id) : null;
+        const baseHost = liveEv ? liveEv.host : (isEdit ? ev.host : session.user);
         const hostVal = (isAdminActive() && hostSelect && hostSelect.value)
           ? hostSelect.value
-          : (isEdit ? ev.host : session.user);
+          : baseHost;
+        const liveParticipants = (liveEv && Array.isArray(liveEv.participants))
+          ? [...liveEv.participants]
+          : (isEdit && Array.isArray(ev.participants) ? [...ev.participants] : [hostVal]);
         const payload = {
           id: isEdit ? ev.id : `ev_${Date.now()}`,
           status: st,
           title: document.getElementById("ev-title").value.trim(),
+          region: document.getElementById("ev-region").value.trim(),
           store: document.getElementById("ev-store").value.trim(),
           date: dVal,
           endDate: edVal >= dVal ? edVal : dVal,
-          startTime: st === "coop" ? "" : document.getElementById("ev-start").value,
+          startTime: st === "coop" ? "" : getStartTimeFromForm(),
           durationMinutes: st === "coop" ? 0 : Number(document.getElementById("ev-duration").value || 0),
           minParticipants: Number(document.getElementById("ev-min").value || 1),
-          maxParticipants: unl ? 0 : Number(document.getElementById("ev-max").value || 4),
+          maxParticipants: unl ? 0 : Number(document.getElementById("ev-max").value || 3),
           unlimitedParticipants: unl,
           host: hostVal,
-          participants: isEdit ? (ev.participants || []) : [hostVal],
+          participants: liveParticipants,
           memo: document.getElementById("ev-memo").value.trim()
         };
 
@@ -1316,12 +1414,15 @@
     }
 
     function openEventDetailModal(evId) {
-      const ev = (state.events || []).find(x => x.id === evId);
+      const getLiveEvent = () => (state.events || []).find(x => x.id === evId) || null;
+      const ev = getLiveEvent();
       if (!ev) return;
       const me = session.user;
-      const isJoined = (ev.participants || []).includes(me);
+      const participants = Array.isArray(ev.participants) ? ev.participants : [];
+      const isJoined = participants.includes(me);
       const canManage = isAdminActive() || ev.host === me;
-      const endTime = ev.status === "coop" ? "" : calcEndTime(ev.startTime, ev.durationMinutes);
+      const startTime24 = ev.status === "coop" ? "" : formatTime24(ev.startTime);
+      const endTime = ev.status === "coop" ? "" : calcEndTime(startTime24, ev.durationMinutes);
 
       openModal(`
         <div class="flex items-start justify-between gap-2 mb-3">
@@ -1332,17 +1433,17 @@
           <button type="button" id="evd-close" class="text-amber-700 font-bold text-lg px-2">✕</button>
         </div>
         <div class="space-y-1.5 text-sm text-amber-900 bg-amber-50 p-3 rounded-xl border border-amber-200 mb-4">
-          <div><strong>장소:</strong> ${esc(ev.store || "미정")}</div>
+          <div><strong>지역 / 매장:</strong> ${esc(formatLocation(ev))}</div>
           <div><strong>날짜:</strong> ${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date}`}</div>
-          ${ev.status !== "coop" ? `<div><strong>시간:</strong> ${esc(ev.startTime || "-")} ~ ${esc(endTime || "-")} (${ev.durationMinutes || 0}분)</div>` : ""}
+          ${ev.status !== "coop" ? `<div><strong>시간:</strong> ${esc(startTime24 || "-")} ~ ${esc(endTime || "-")} (${ev.durationMinutes || 0}분)</div>` : ""}
           <div><strong>인원:</strong> ${esc(formatCapacity(ev))}</div>
           ${ev.memo ? `<div><strong>메모:</strong> ${esc(ev.memo)}</div>` : ""}
         </div>
 
         <div class="mb-4">
-          <div class="text-xs font-bold text-amber-800 mb-2">참여자 (${(ev.participants || []).length}명)</div>
+          <div class="text-xs font-bold text-amber-800 mb-2">참여자 (${participants.length}명)</div>
           <div class="flex flex-wrap gap-1.5">
-            ${(ev.participants || []).map(p => `
+            ${participants.map(p => `
               <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-yellow-100 border border-yellow-300 text-xs font-bold text-amber-950">
                 ${esc(p)}
                 ${(p === me || isAdminActive()) ? `<button type="button" data-remove-p="${esc(p)}" class="text-rose-600 font-black ml-0.5">✕</button>` : ""}
@@ -1355,15 +1456,15 @@
               <div class="flex gap-1.5">
                 <select id="evd-add-p-select" class="input-warm !py-1.5 text-xs flex-1 min-w-0">
                   <option value="">모임원 선택...</option>
-                  ${(state.members || []).filter(m => !(ev.participants || []).includes(m.nickname)).map(m =>
+                  ${(state.members || []).filter(m => !participants.includes(m.nickname)).map(m =>
                     `<option value="${esc(m.nickname)}">${m.isAdmin ? "👑 " : ""}${esc(m.nickname)}</option>`
                   ).join("")}
                 </select>
                 <button type="button" id="evd-add-p-btn" class="btn-dark px-3 py-1.5 text-xs whitespace-nowrap">+ 추가</button>
               </div>
-              ${(state.members || []).every(m => (ev.participants || []).includes(m.nickname))
+              ${(state.members || []).every(m => participants.includes(m.nickname))
                 ? `<div class="text-[11px] text-amber-700">모든 모임원이 이미 참여 중입니다.</div>`
-                : `<div class="text-[11px] text-amber-700">추가하면 해당 모임원의 마지막 참여일도 함께 업데이트됩니다.</div>`}
+                : `<div class="text-[11px] text-amber-700">추가하면 바로 저장되고 마지막 참여일도 함께 업데이트됩니다.</div>`}
             </div>
           ` : ""}
         </div>
@@ -1383,66 +1484,109 @@
         </div>
       `);
 
+      // Track open detail modal AFTER openModal() clears it
+      openDetailEventId = evId;
+      openDetailEventSig = JSON.stringify(ev);
+
       document.getElementById("evd-close")?.addEventListener("click", closeModal);
       document.getElementById("evd-join")?.addEventListener("click", () => {
-        if (!ev.unlimitedParticipants && ev.maxParticipants > 0 && ev.participants.length >= ev.maxParticipants && !isAdminActive()) {
+        const liveEv = getLiveEvent();
+        if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
+        if (!Array.isArray(liveEv.participants)) liveEv.participants = [];
+        if (liveEv.participants.includes(me)) {
+          openEventDetailModal(liveEv.id);
+          return;
+        }
+        if (!liveEv.unlimitedParticipants && liveEv.maxParticipants > 0 && liveEv.participants.length >= liveEv.maxParticipants && !isAdminActive()) {
           showToast("최대 인원이 이미 찼습니다.");
           return;
         }
-        ev.participants.push(me);
-        updateMemberLastParticipated(me, ev.date);
-        commitState();
-        openEventDetailModal(ev.id);
+        const prev = [...liveEv.participants];
+        liveEv.participants.push(me);
+        updateMemberLastParticipated(me, liveEv.date);
+        const saved = commitState();
+        if (!saved) liveEv.participants = prev;
+        openEventDetailModal(liveEv.id);
         refreshAllUI();
-        showToast("참여 신청이 완료되었습니다.");
+        if (saved) showToast("참여 신청이 완료되었습니다.");
       });
       document.getElementById("evd-leave")?.addEventListener("click", () => {
-        ev.participants = ev.participants.filter(x => x !== me);
-        commitState();
-        openEventDetailModal(ev.id);
+        const liveEv = getLiveEvent();
+        if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
+        const prev = Array.isArray(liveEv.participants) ? [...liveEv.participants] : [];
+        liveEv.participants = prev.filter(x => x !== me);
+        const saved = commitState();
+        if (!saved) liveEv.participants = prev;
+        openEventDetailModal(liveEv.id);
         refreshAllUI();
-        showToast("참여가 취소되었습니다.");
+        if (saved) showToast("참여가 취소되었습니다.");
       });
       document.querySelectorAll("[data-remove-p]").forEach(btn => {
         btn.addEventListener("click", () => {
+          const liveEv = getLiveEvent();
+          if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
           const target = btn.dataset.removeP;
-          ev.participants = ev.participants.filter(x => x !== target);
-          commitState();
-          openEventDetailModal(ev.id);
+          const prev = Array.isArray(liveEv.participants) ? [...liveEv.participants] : [];
+          liveEv.participants = prev.filter(x => x !== target);
+          const saved = commitState();
+          if (!saved) liveEv.participants = prev;
+          openEventDetailModal(liveEv.id);
           refreshAllUI();
         });
       });
       document.getElementById("evd-add-p-btn")?.addEventListener("click", () => {
+        const liveEv = getLiveEvent();
+        if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
         const sel = document.getElementById("evd-add-p-select");
         const target = sel ? sel.value.trim() : "";
         if (!target) {
           showToast("추가할 모임원을 선택해 주세요.");
           return;
         }
-        if (!Array.isArray(ev.participants)) ev.participants = [];
-        if (ev.participants.includes(target)) {
+        if (!Array.isArray(liveEv.participants)) liveEv.participants = [];
+        if (liveEv.participants.includes(target)) {
           showToast(`${target}님은 이미 참여 중입니다.`);
+          openEventDetailModal(liveEv.id);
           return;
         }
-        ev.participants.push(target);
-        updateMemberLastParticipated(target, ev.date);
-        commitState();
-        openEventDetailModal(ev.id);
+        const prev = [...liveEv.participants];
+        liveEv.participants.push(target);
+        updateMemberLastParticipated(target, liveEv.date);
+        const saved = commitState();
+        if (!saved) liveEv.participants = prev;
+        openEventDetailModal(liveEv.id);
         refreshAllUI();
-        showToast(`${target}님을 참여자로 추가했습니다.`);
+        if (saved) showToast(`${target}님을 참여자로 추가했습니다.`);
       });
-      document.getElementById("evd-coop-avail")?.addEventListener("click", () => openCoopAvailModal(ev.id));
+      document.getElementById("evd-coop-avail")?.addEventListener("click", () => {
+        const liveEv = getLiveEvent();
+        if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
+        openCoopAvailModal(liveEv.id);
+      });
       document.getElementById("evd-toggle-status")?.addEventListener("click", () => {
-        ev.status = ev.status === "closed" ? "recruiting" : "closed";
-        commitState();
-        openEventDetailModal(ev.id);
+        const liveEv = getLiveEvent();
+        if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
+        const prevStatus = liveEv.status;
+        liveEv.status = liveEv.status === "closed" ? "recruiting" : "closed";
+        if (!commitState()) liveEv.status = prevStatus;
+        openEventDetailModal(liveEv.id);
         refreshAllUI();
       });
-      document.getElementById("evd-edit-host")?.addEventListener("click", () => openEventFormModal(ev, null, true));
-      document.getElementById("evd-edit")?.addEventListener("click", () => openEventFormModal(ev));
+      document.getElementById("evd-edit-host")?.addEventListener("click", () => {
+        const liveEv = getLiveEvent();
+        if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
+        openEventFormModal(liveEv, null, true);
+      });
+      document.getElementById("evd-edit")?.addEventListener("click", () => {
+        const liveEv = getLiveEvent();
+        if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
+        openEventFormModal(liveEv);
+      });
       document.getElementById("evd-del")?.addEventListener("click", () => {
-        state.events = state.events.filter(x => x.id !== ev.id);
-        if (state.coopAvailability) delete state.coopAvailability[ev.id];
+        const liveEv = getLiveEvent();
+        if (!liveEv) { closeModal(); return; }
+        state.events = state.events.filter(x => x.id !== liveEv.id);
+        if (state.coopAvailability) delete state.coopAvailability[liveEv.id];
         commitState();
         closeModal();
         refreshAllUI();
@@ -1453,9 +1597,12 @@
     function openCoopAvailModal(evId, localSlot = "all", localMemo = "") {
       const ev = (state.events || []).find(x => x.id === evId);
       if (!ev) return;
-      if (!state.coopAvailability) state.coopAvailability = {};
-      if (!state.coopAvailability[evId]) state.coopAvailability[evId] = {};
-      const ca = state.coopAvailability[evId];
+      const getLiveCa = () => {
+        if (!state.coopAvailability) state.coopAvailability = {};
+        if (!state.coopAvailability[evId]) state.coopAvailability[evId] = {};
+        return state.coopAvailability[evId];
+      };
+      const ca = getLiveCa();
 
       const dates = [];
       let cur = new Date(ev.date + "T00:00:00");
@@ -1515,27 +1662,30 @@
 
       document.querySelectorAll("[data-ca-o]").forEach(btn => {
         btn.addEventListener("click", () => {
+          const liveCa = getLiveCa();
           const ds = btn.dataset.caO;
-          if (!ca[ds]) ca[ds] = {};
+          if (!liveCa[ds]) liveCa[ds] = {};
           const trimmed = curMemo.trim();
-          ca[ds][session.user] = { status: "O", timeSlot: trimmed ? "memo" : curSlot, memo: trimmed };
+          liveCa[ds][session.user] = { status: "O", timeSlot: trimmed ? "memo" : curSlot, memo: trimmed };
           commitState();
           openCoopAvailModal(evId, curSlot, curMemo);
         });
       });
       document.querySelectorAll("[data-ca-x]").forEach(btn => {
         btn.addEventListener("click", () => {
+          const liveCa = getLiveCa();
           const ds = btn.dataset.caX;
-          if (!ca[ds]) ca[ds] = {};
-          ca[ds][session.user] = { status: "X", timeSlot: "all", memo: "" };
+          if (!liveCa[ds]) liveCa[ds] = {};
+          liveCa[ds][session.user] = { status: "X", timeSlot: "all", memo: "" };
           commitState();
           openCoopAvailModal(evId, curSlot, curMemo);
         });
       });
       document.querySelectorAll("[data-ca-clr]").forEach(btn => {
         btn.addEventListener("click", () => {
+          const liveCa = getLiveCa();
           const ds = btn.dataset.caClr;
-          if (ca[ds]) delete ca[ds][session.user];
+          if (liveCa[ds]) delete liveCa[ds][session.user];
           commitState();
           openCoopAvailModal(evId, curSlot, curMemo);
         });
@@ -1580,7 +1730,7 @@
                     ${statusBadge(ev)}
                     <span class="font-bold text-amber-950 truncate">${esc(ev.title)}</span>
                   </div>
-                  <span class="text-amber-700 whitespace-nowrap">${esc(ev.status === "coop" ? "일협" : (ev.startTime || ""))} · ${esc(formatCapacity(ev))}</span>
+                  <span class="text-amber-700 whitespace-nowrap">${esc(ev.status === "coop" ? "일협" : formatTime24(ev.startTime))} · ${esc(formatCapacity(ev))}</span>
                 </div>
               `).join("")}
             </div>
