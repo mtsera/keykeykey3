@@ -62,8 +62,9 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- ==================== TOP HEADER ==================== -->
+  <!-- ==================== TOP HEADER (NO DUPLICATE NAV) ==================== -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-gray-200/80">
+    <!-- Row 1: Brand (Left) + User & Admin Controls (Right) -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
       <!-- Brand Logo + Name -->
       <button type="button" onclick="handleBrandClick()" class="flex items-center gap-2.5 focus:outline-none shrink-0 group">
@@ -82,21 +83,7 @@
         </div>
       </button>
 
-      <!-- Desktop Nav (홈 · 일정 · 가능일정 · 출석체크 · [모임원] · [사이트 관리]) -->
-      <nav id="desktop-nav" class="hidden items-center gap-1 bg-slate-100 p-1 rounded-xl">
-        <button data-tab="home" type="button" onclick="switchTab('home')" class="nav-btn">홈</button>
-        <button data-tab="schedule" type="button" onclick="switchTab('schedule')" class="nav-btn">일정</button>
-        <button data-tab="availability" type="button" onclick="switchTab('availability')" class="nav-btn">가능일정</button>
-        <button data-tab="attendance" type="button" onclick="switchTab('attendance')" class="nav-btn">출석체크</button>
-        <button data-tab="members" type="button" onclick="switchTab('members')" class="nav-btn admin-tab-nav hidden">
-          <span>모임원</span><span class="nav-lock-icon text-[11px]">🔒</span>
-        </button>
-        <button data-tab="site-admin" type="button" onclick="switchTab('site-admin')" class="nav-btn admin-tab-nav hidden">
-          <span>사이트 관리</span><span class="nav-lock-icon text-[11px]">🔒</span>
-        </button>
-      </nav>
-
-      <!-- Right Controls -->
+      <!-- Right Controls: Nickname + Admin Mode + Logout -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- Logged-in User Chip -->
         <button
@@ -134,22 +121,32 @@
             class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors whitespace-nowrap"
           >해제</button>
         </div>
+
+        <!-- Logout Button -->
+        <button
+          id="header-logout-btn"
+          type="button"
+          onclick="logout()"
+          class="hidden items-center px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 text-slate-600 hover:text-rose-600 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+        >로그아웃</button>
       </div>
     </div>
 
-    <!-- Mobile Nav -->
-    <div id="mobile-nav" class="hidden border-t border-gray-100 px-2 py-1.5 items-center justify-around gap-1 bg-white overflow-x-auto">
-      <button data-tab="home" type="button" onclick="switchTab('home')" class="nav-btn flex-1">홈</button>
-      <button data-tab="schedule" type="button" onclick="switchTab('schedule')" class="nav-btn flex-1">일정</button>
-      <button data-tab="availability" type="button" onclick="switchTab('availability')" class="nav-btn flex-1">가능일정</button>
-      <button data-tab="attendance" type="button" onclick="switchTab('attendance')" class="nav-btn flex-1">출석체크</button>
-      <button data-tab="members" type="button" onclick="switchTab('members')" class="nav-btn admin-tab-nav hidden flex-1">
-        <span>모임원</span><span class="nav-lock-icon text-[10px]">🔒</span>
-      </button>
-      <button data-tab="site-admin" type="button" onclick="switchTab('site-admin')" class="nav-btn admin-tab-nav hidden flex-1">
-        <span>사이트 관리</span><span class="nav-lock-icon text-[10px]">🔒</span>
-      </button>
-    </div>
+    <!-- Row 2: SINGLE Horizontal Navigation Tab Bar -->
+    <nav id="primary-nav" class="hidden border-t border-gray-100 bg-white overflow-x-auto">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-start sm:justify-center gap-1 sm:gap-2 py-1.5">
+        <button data-tab="home" type="button" onclick="switchTab('home')" class="nav-btn">홈</button>
+        <button data-tab="schedule" type="button" onclick="switchTab('schedule')" class="nav-btn">일정</button>
+        <button data-tab="availability" type="button" onclick="switchTab('availability')" class="nav-btn">가능일정</button>
+        <button data-tab="attendance" type="button" onclick="switchTab('attendance')" class="nav-btn">출석체크</button>
+        <button data-tab="members" type="button" onclick="switchTab('members')" class="nav-btn admin-tab-nav hidden">
+          <span>모임원</span><span class="nav-lock-icon text-[11px]">🔒</span>
+        </button>
+        <button data-tab="site-admin" type="button" onclick="switchTab('site-admin')" class="nav-btn admin-tab-nav hidden">
+          <span>사이트 관리</span><span class="nav-lock-icon text-[11px]">🔒</span>
+        </button>
+      </div>
+    </nav>
   </header>
 
   <!-- Active Admin Slim Top Banner -->
@@ -212,7 +209,7 @@
         <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition-colors">로그인하기</button>
       </form>
 
-      <!-- Signup Form (Zero hints about invite code or default passwords) -->
+      <!-- Signup Form (No invite code hints exposed publicly) -->
       <form id="auth-signup-form" onsubmit="submitSignup(event)" class="hidden space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1.5" for="signup-invite">초대 코드 (특정 번호)</label>
@@ -273,7 +270,7 @@
           <div class="mt-3 flex items-baseline gap-1.5"><span id="kpi-recruiting" class="text-2xl font-extrabold text-emerald-600">0</span><span class="text-xs text-slate-500">건</span></div>
         </div>
         <div class="soft-card rounded-2xl p-4 sm:p-5">
-          <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">이번 달 일협</span><span class="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center text-sm">🤝</span></div>
+          <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-500">진행중인 일협</span><span class="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center text-sm">🤝</span></div>
           <div class="mt-3 flex items-baseline gap-1.5"><span id="kpi-coop" class="text-2xl font-extrabold text-violet-600">0</span><span class="text-xs text-slate-500">건</span></div>
         </div>
         <div class="soft-card rounded-2xl p-4 sm:p-5">
@@ -371,7 +368,7 @@
               <span class="px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-extrabold">일정 협의 전용</span>
               <h3 class="text-lg font-extrabold text-slate-900">일협 모아보기</h3>
             </div>
-            <p class="text-xs text-slate-500">상태가 <strong>일협</strong>인 테마들만 모아봅니다. 날짜 버튼을 클릭하면 해당 멤버들만의 가능일정을 바로 볼 수 있습니다.</p>
+            <p class="text-xs text-slate-500">상태가 <strong>일협</strong>인 테마들만 모아봅니다. 설정한 모집 기간 내 날짜만 가능일정 모달에서 확인할 수 있습니다.</p>
           </div>
           <button type="button" onclick="openEventFormModal(null, null, '일협')" class="px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition-colors self-start sm:self-auto shrink-0">+ 일협 등록</button>
         </div>
@@ -444,7 +441,7 @@
           </div>
         </div>
 
-        <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
+        <aside class="lg:col-span-4 space-y-5 lg:sticky lg:top-32">
           <div class="soft-card rounded-2xl p-5">
             <h3 class="text-base font-extrabold text-slate-900">추천 날짜 TOP 3 ✨</h3>
             <p class="text-xs text-slate-500 mt-0.5 mb-3">가능(O) 인원이 많은 날짜 순</p>
@@ -458,7 +455,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 4: 출석체크 ==================== -->
+    <!-- ==================== TAB 4: 출석체크 (No Cancel for Regular Members) ==================== -->
     <section id="tab-attendance" class="tab-section hidden fade-in space-y-5">
       <div class="soft-card rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-indigo-50 via-white to-white border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
@@ -466,9 +463,9 @@
             <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold">TODAY</span>
             <span id="att-today-title" class="text-sm sm:text-base font-extrabold text-slate-900">오늘 출석체크</span>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5">출석체크는 <strong>당일 날짜에만</strong> 가능하며, 지난 날짜와 미래 날짜는 조회만 가능합니다.</p>
+          <p class="text-xs text-slate-500 mt-0.5">출석체크는 <strong>당일 날짜에만</strong> 가능하며, 한 번 출석하면 취소할 수 없습니다.</p>
         </div>
-        <button id="att-quick-today-btn" type="button" onclick="toggleTodayQuickAttendance()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition-colors whitespace-nowrap shrink-0">오늘 출석 체크</button>
+        <div id="att-quick-today-area" class="shrink-0"></div>
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
@@ -480,7 +477,7 @@
               <button type="button" onclick="changeMonth(1)" class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 font-bold">›</button>
               <button type="button" onclick="goTodayMonth()" class="ml-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-600">오늘</button>
             </div>
-            <span id="attendance-helper-text" class="text-xs font-medium text-indigo-600">오늘 날짜만 체크/취소 가능</span>
+            <span id="attendance-helper-text" class="text-xs font-medium text-indigo-600">오늘 날짜만 출석 가능 (취소 불가)</span>
           </div>
 
           <div class="overflow-x-auto">
@@ -494,7 +491,7 @@
         </div>
 
         <!-- 2-Column Rankings -->
-        <div class="xl:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4 xl:sticky xl:top-20">
+        <div class="xl:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4 xl:sticky xl:top-32">
           <div class="soft-card rounded-2xl p-4 sm:p-5">
             <div class="mb-3.5 pb-2.5 border-b border-slate-100">
               <h3 class="text-base font-extrabold text-slate-900">오늘 출석 순위 ⚡</h3>
@@ -526,7 +523,7 @@
         <button id="btn-add-member" type="button" onclick="openMemberModal(null)" class="admin-ctrl px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition-colors self-start sm:self-auto disabled:opacity-50 disabled:cursor-not-allowed">+ 모임원 추가</button>
       </div>
 
-      <!-- Section A: Unlimited Admin Management -->
+      <!-- Unlimited Admin Management -->
       <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -538,7 +535,7 @@
         <div id="members-admin-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
 
-      <!-- Section B: Full Member List -->
+      <!-- Full Member List -->
       <div class="soft-card rounded-2xl p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="flex items-center gap-2">
@@ -564,7 +561,7 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 6: 사이트 관리 (홈변경창, Admin Accounts Only) ==================== -->
+    <!-- ==================== TAB 6: 사이트 관리 (Admin Accounts Only) ==================== -->
     <section id="tab-site-admin" class="tab-section hidden fade-in space-y-6">
       <div class="site-status-banner"></div>
 
@@ -573,7 +570,7 @@
         <p class="text-xs text-slate-500 mt-0.5">초대 코드, 상단 로고 아이콘, 홈 시즌 커버 이미지와 아래 글을 관리합니다.</p>
       </div>
 
-      <!-- Section A: Invite Code -->
+      <!-- Invite Code -->
       <div class="soft-card rounded-2xl p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -592,7 +589,7 @@
         </div>
       </div>
 
-      <!-- Section B: Logo & Site Name -->
+      <!-- Logo & Site Name -->
       <div class="soft-card rounded-2xl p-5 sm:p-6 space-y-4">
         <h3 class="text-base font-extrabold text-slate-900">2. 상단 로고 아이콘 & 사이트 이름 관리</h3>
         <div class="flex flex-col md:flex-row gap-5 items-start">
@@ -619,7 +616,7 @@
         </div>
       </div>
 
-      <!-- Section C: Home Seasonal Cover & Caption -->
+      <!-- Home Seasonal Cover & Caption -->
       <div class="soft-card rounded-2xl p-5 sm:p-6 space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -629,12 +626,11 @@
           <button type="button" onclick="openCoverEditModal(null)" class="admin-ctrl px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold self-start sm:self-auto disabled:opacity-50 disabled:cursor-not-allowed">+ 새 시즌 커버 추가</button>
         </div>
 
-        <!-- Active Cover Caption Live Editor -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 rounded-2xl bg-slate-50 border border-slate-200">
           <div class="lg:col-span-6 space-y-3">
             <div class="text-xs font-extrabold text-slate-700">현재 대표 커버 글 수정 (<span id="sa-active-cover-name"></span>)</div>
-            <div><label class="block text-xs font-bold text-slate-600 mb-1">이미지 아래 제목 (captionTitle)</label><input id="sa-cap-title" type="text" oninput="updateLiveCaptionPreview()" class="admin-ctrl w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold disabled:bg-slate-100" /></div>
-            <div><label class="block text-xs font-bold text-slate-600 mb-1">이미지 아래 설명 (captionText)</label><textarea id="sa-cap-text" rows="2" oninput="updateLiveCaptionPreview()" class="admin-ctrl w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm resize-none disabled:bg-slate-100"></textarea></div>
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">이미지 아래 제목</label><input id="sa-cap-title" type="text" oninput="updateLiveCaptionPreview()" class="admin-ctrl w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold disabled:bg-slate-100" /></div>
+            <div><label class="block text-xs font-bold text-slate-600 mb-1">이미지 아래 설명</label><textarea id="sa-cap-text" rows="2" oninput="updateLiveCaptionPreview()" class="admin-ctrl w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm resize-none disabled:bg-slate-100"></textarea></div>
             <button type="button" onclick="saveActiveCoverCaption()" class="admin-ctrl px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold disabled:opacity-50 disabled:cursor-not-allowed">글 저장하기</button>
           </div>
           <div class="lg:col-span-6">
@@ -649,11 +645,10 @@
           </div>
         </div>
 
-        <!-- Cover Cards List -->
         <div id="sa-cover-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       </div>
 
-      <!-- Section D: Data Reset -->
+      <!-- Data Reset -->
       <div class="soft-card rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h3 class="text-sm font-extrabold text-slate-900">4. 데이터 관리</h3>
@@ -723,7 +718,7 @@
     </div>
   </div>
 
-  <!-- Add Admin Modal (Promote Existing OR Create New) -->
+  <!-- Add Admin Modal -->
   <div id="addAdminModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl fade-in">
       <div class="flex items-center justify-between mb-4">
@@ -765,7 +760,7 @@
     </div>
   </div>
 
-  <!-- Edit Admin PIN/Name Modal -->
+  <!-- Edit Admin Modal -->
   <div id="editAdminModal" class="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
     <div class="bg-white rounded-3xl max-w-xs w-full p-6 shadow-2xl fade-in">
       <div class="flex items-center justify-between mb-4">
@@ -823,7 +818,7 @@
     </div>
   </div>
 
-  <!-- Event Form Modal (Create / Edit) -->
+  <!-- Event Form Modal: 모집 상태 FIRST + Date Range for 일협 -->
   <div id="eventFormModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-[1px] p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in my-auto">
       <div class="flex items-center justify-between mb-4">
@@ -832,14 +827,57 @@
       </div>
       <form onsubmit="submitEventForm(event)" class="space-y-3.5 text-sm">
         <input id="ef-id" type="hidden" />
+        <input id="ef-status" type="hidden" value="recruiting" />
+
+        <!-- 1. 모집 상태 Segmented Buttons at the VERY TOP -->
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1.5">모집 상태</label>
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button type="button" data-ef-status="recruiting" onclick="setEventFormStatus('recruiting')" class="ef-status-btn py-2 rounded-lg text-xs font-extrabold transition-all">모집중</button>
+            <button type="button" data-ef-status="closed" onclick="setEventFormStatus('closed')" class="ef-status-btn py-2 rounded-lg text-xs font-extrabold transition-all">모집 완료</button>
+            <button type="button" data-ef-status="일협" onclick="setEventFormStatus('일협')" class="ef-status-btn py-2 rounded-lg text-xs font-extrabold transition-all">일협</button>
+          </div>
+        </div>
+
+        <!-- 2A. Single Date (모집중 / 모집 완료) -->
+        <div id="ef-single-date-wrap" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">날짜</label>
+            <input id="ef-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">시작 시간</label>
+            <input id="ef-start-time" type="time" required value="14:00" oninput="updateLiveEndTimePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+          </div>
+        </div>
+
+        <!-- 2B. Date Range (일협 전용: e.g., 2026-12-30 ~ 2027-01-28) -->
+        <div id="ef-range-date-wrap" class="hidden p-3.5 rounded-2xl bg-violet-50/70 border border-violet-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold text-violet-900">모집 기간 (일협 가능 날짜 범위)</label>
+            <span id="ef-range-count-badge" class="text-[11px] font-bold text-violet-700 bg-white px-2 py-0.5 rounded-full border border-violet-200"></span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-violet-800 mb-1">시작일</label>
+              <input id="ef-start-date" type="date" oninput="updateRangeBadge()" class="w-full px-2.5 py-2 rounded-xl border border-violet-200 bg-white text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-violet-800 mb-1">종료일</label>
+              <input id="ef-end-date" type="date" oninput="updateRangeBadge()" class="w-full px-2.5 py-2 rounded-xl border border-violet-200 bg-white text-xs font-bold" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-violet-800 mb-1">희망 시작 시간 (참고용)</label>
+            <input id="ef-start-time-coop" type="time" value="19:00" oninput="document.getElementById('ef-start-time').value=this.value; updateLiveEndTimePreview();" class="w-full px-3 py-1.5 rounded-xl border border-violet-200 bg-white text-xs font-bold" />
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="block text-xs font-bold text-slate-600 mb-1">테마명</label><input id="ef-title" type="text" required placeholder="예: 필름 바이 스티브" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
           <div><label class="block text-xs font-bold text-slate-600 mb-1">매장 / 지점</label><input id="ef-location" type="text" required placeholder="예: 강남 키이스케이프" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">날짜</label><input id="ef-date" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">시작 시간</label><input id="ef-start-time" type="time" required value="14:00" oninput="updateLiveEndTimePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
-        </div>
+
         <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-2.5">
           <div class="flex items-center justify-between gap-3">
             <label class="text-xs font-extrabold text-indigo-900">테마 시간 (분)</label>
@@ -856,10 +894,12 @@
           </div>
           <div id="ef-end-time-box" class="px-3 py-2 rounded-xl bg-white border border-indigo-200 text-xs sm:text-sm font-extrabold text-indigo-700 text-center"></div>
         </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div><label class="block text-xs font-bold text-slate-600 mb-1">최대 인원</label><input id="ef-max" type="number" min="1" max="12" value="4" required class="w-full px-3 py-2 rounded-xl border border-slate-200" /></div>
-          <div><label class="block text-xs font-bold text-slate-600 mb-1">모집 상태</label><select id="ef-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-semibold"><option value="recruiting">모집중</option><option value="일협">일협</option><option value="closed">모집 완료</option></select></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">작성자</label><input id="ef-author-display" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 font-bold" /></div>
         </div>
+
         <div><label class="block text-xs font-bold text-slate-600 mb-1">메모 / 공지</label><textarea id="ef-memo" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 resize-none"></textarea></div>
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('eventFormModal')" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold">취소</button>
@@ -869,7 +909,7 @@
     </div>
   </div>
 
-  <!-- Event Detail Modal (NO Deletion Protection PIN!) -->
+  <!-- Event Detail Modal -->
   <div id="eventDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-[1px] p-4 overflow-y-auto">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in my-auto">
       <div class="flex items-start justify-between gap-3 mb-3">
@@ -892,6 +932,7 @@
 
       <div class="mb-5 space-y-2">
         <div class="flex flex-wrap items-center gap-2">
+          <button id="ed-coop-avail-btn" type="button" onclick="openCoopAvailFromDetail()" class="hidden px-3.5 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold">📅 기간별 가능일정 보기</button>
           <button id="ed-toggle-status-btn" type="button" onclick="toggleEventStatus()" class="flex-1 px-3.5 py-2.5 rounded-xl text-xs font-extrabold border"></button>
           <button id="ed-edit-btn" type="button" onclick="editEventFromDetail()" class="hidden px-3.5 py-2.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">수정</button>
           <button id="ed-delete-btn" type="button" onclick="openDeleteEventConfirm()" class="hidden px-3.5 py-2.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-extrabold">삭제</button>
@@ -906,7 +947,6 @@
         </div>
         <div id="ed-participants-list" class="space-y-2 mb-4 max-h-52 overflow-y-auto pr-1"></div>
 
-        <!-- 1-click Join (Zero PIN fields!) -->
         <button id="ed-join-btn" type="button" onclick="joinCurrentEvent()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition-colors">참여 신청</button>
 
         <div id="ed-admin-add-panel" class="hidden mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
@@ -921,28 +961,37 @@
     </div>
   </div>
 
-  <!-- 일협 멤버 전용 가능일정 Modal -->
-  <div id="coopAvailModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl fade-in">
+  <!-- 일협 멤버 전용 가능일정 Modal (STRICTLY restricted to startDate..endDate) -->
+  <div id="coopAvailModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl fade-in my-auto">
       <div class="flex items-start justify-between gap-3 mb-3">
         <div>
-          <span class="inline-block px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-extrabold mb-1">일협 멤버 전용 가능일정</span>
+          <span class="inline-block px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[11px] font-extrabold mb-1">일협 설정 기간 전용 가능일정</span>
           <h3 id="cam-title" class="text-lg font-extrabold text-slate-900"></h3>
           <p id="cam-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
         <button type="button" onclick="closeModal('coopAvailModal')" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-400 text-xl leading-none shrink-0">×</button>
       </div>
 
-      <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-violet-50 border border-violet-200 mb-3">
-        <button type="button" onclick="shiftCoopAvailDate(-1)" class="w-8 h-8 rounded-xl bg-white hover:bg-violet-100 border border-violet-200 text-violet-700 font-extrabold">‹</button>
-        <div class="text-center">
-          <div id="cam-date-label" class="text-sm font-extrabold text-violet-950"></div>
-          <input id="cam-date-picker" type="date" onchange="changeCoopAvailDate(this.value)" class="mt-1 px-2 py-0.5 rounded-lg border border-violet-200 bg-white text-[11px] font-bold text-violet-700" />
+      <!-- Highlighted Range Notice -->
+      <div class="p-3 rounded-2xl bg-violet-50 border border-violet-200 mb-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between text-xs font-extrabold text-violet-900">
+          <span>모집 기간: <span id="cam-range-text"></span></span>
+          <span id="cam-range-count" class="px-2 py-0.5 rounded-full bg-white border border-violet-200 text-[11px]"></span>
         </div>
-        <button type="button" onclick="shiftCoopAvailDate(1)" class="w-8 h-8 rounded-xl bg-white hover:bg-violet-100 border border-violet-200 text-violet-700 font-extrabold">›</button>
+        <!-- Date chips strictly within startDate..endDate -->
+        <div id="cam-date-chips" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1"></div>
       </div>
 
-      <div id="cam-all-ok-chips" class="mb-3 flex flex-wrap gap-1.5"></div>
+      <!-- Selected Date Switcher (bounded strictly to startDate..endDate) -->
+      <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 mb-3">
+        <button id="cam-prev-btn" type="button" onclick="shiftCoopAvailDate(-1)" class="w-8 h-8 rounded-lg bg-white hover:bg-violet-100 border border-slate-200 text-slate-700 font-extrabold disabled:opacity-30 disabled:cursor-not-allowed">‹</button>
+        <div class="text-center">
+          <div id="cam-date-label" class="text-sm font-extrabold text-slate-900"></div>
+          <div id="cam-date-summary" class="text-[11px] font-bold text-violet-600"></div>
+        </div>
+        <button id="cam-next-btn" type="button" onclick="shiftCoopAvailDate(1)" class="w-8 h-8 rounded-lg bg-white hover:bg-violet-100 border border-slate-200 text-slate-700 font-extrabold disabled:opacity-30 disabled:cursor-not-allowed">›</button>
+      </div>
 
       <div class="space-y-2.5 mb-4">
         <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/80"><div class="text-xs font-extrabold text-emerald-800 mb-1.5">가능 (O) · <span id="cam-o-count">0</span>명</div><div id="cam-o-list" class="flex flex-wrap gap-1.5"></div></div>
@@ -1010,7 +1059,7 @@
     </div>
   </div>
 
-  <!-- Attendance Modal -->
+  <!-- Attendance Modal (NO Cancel Button for Regular Members) -->
   <div id="attendanceModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/45 backdrop-blur-[1px] p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl fade-in">
       <div class="flex items-center justify-between mb-3">
@@ -1021,7 +1070,7 @@
         🔒 출석체크는 당일 날짜에만 가능합니다. (조회 전용)
       </div>
       <div id="att-modal-list" class="flex flex-wrap gap-2 mb-4 min-h-[48px] p-3 rounded-2xl bg-slate-50 border border-slate-200/80"></div>
-      <button id="att-self-toggle-btn" type="button" onclick="toggleSelfAttendance()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold transition-colors"></button>
+      <div id="att-self-action-area"></div>
       <div id="att-admin-panel" class="hidden mt-3 pt-3 border-t border-amber-200 space-y-2">
         <div class="text-xs font-extrabold text-amber-800">[관리자] 어떤 날짜든 멤버 출석 직접 추가</div>
         <div class="flex gap-2">
@@ -1092,8 +1141,8 @@
 
   <!-- ==================== SCRIPT ==================== -->
   <script>
-    const DATA_KEY = 'keykeykey3_v7';
-    const SESSION_KEY = 'keykeykey3_session_v7';
+    const DATA_KEY = 'keykeykey3_v8';
+    const SESSION_KEY = 'keykeykey3_session_v8';
     const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'];
 
     function getTodayStr() {
@@ -1144,9 +1193,7 @@
           logoUrl: '10396.jpg',
           inviteCode: '0825'
         },
-        admins: [
-          { name: '왕머리', pin: '1234' }
-        ],
+        admins: [{ name: '왕머리', pin: '1234' }],
         members: [
           { name: '왕머리', password: '1234', isAdmin: true },
           { name: '민지', password: '1234', isAdmin: false },
@@ -1198,24 +1245,19 @@
             memo: '1자리 남았어요!', participants: ['민지', '지훈', '왕머리']
           },
           {
-            id: 'evt-4', date: '2026-12-23', startTime: '19:00', durationMinutes: 75,
+            id: 'evt-4', date: '2026-12-30', startDate: '2026-12-30', endDate: '2027-01-28', startTime: '19:00', durationMinutes: 75,
             title: 'US (어스)', location: '홍대 키이스케이프', maxParticipants: 4, status: '일협', author: '왕머리',
-            memo: '날짜 조율 중인 연말 일협 테마입니다.', participants: ['왕머리', '민지', '서연']
+            memo: '12월 30일 ~ 1월 28일 사이로 날짜 조율 중인 일협 테마입니다.', participants: ['왕머리', '민지', '서연']
           },
           {
-            id: 'evt-5', date: '2026-12-26', startTime: '19:30', durationMinutes: 90,
+            id: 'evt-5', date: '2026-12-22', startDate: '2026-12-22', endDate: '2026-12-31', startTime: '19:30', durationMinutes: 90,
             title: '월야애담', location: '건대 단편선', maxParticipants: 4, status: '일협', author: '지훈',
             memo: '가능일정 맞춰보고 예약할게요!', participants: ['지훈', '현우', '수진']
-          },
-          {
-            id: 'evt-6', date: '2026-12-30', startTime: '23:30', durationMinutes: 75,
-            title: '심야 탈출 특집', location: '신촌 포인트나인', maxParticipants: 4, status: 'recruiting', author: '왕머리',
-            memo: '자정 넘어 끝나는 심야 탈출입니다!', participants: ['왕머리', '서연']
           }
         ],
         coopGroups: [
-          { id: 'cg-1', name: 'US(어스) 조율', startDate: '2026-12-20', endDate: '2026-12-27', members: ['왕머리', '민지', '서연'] },
-          { id: 'cg-2', name: '월야애담 조율', startDate: '2026-12-23', endDate: '2026-12-31', members: ['지훈', '현우', '수진'] }
+          { id: 'cg-1', name: 'US(어스) 조율', startDate: '2026-12-30', endDate: '2027-01-28', members: ['왕머리', '민지', '서연'] },
+          { id: 'cg-2', name: '월야애담 조율', startDate: '2026-12-22', endDate: '2026-12-31', members: ['지훈', '현우', '수진'] }
         ],
         attendance: {
           '2026-12-02': [{ name: '왕머리', time: '09:05', checkedAt: '2026-12-02T09:05:00' }, { name: '민지', time: '10:12', checkedAt: '2026-12-02T10:12:00' }],
@@ -1224,23 +1266,22 @@
           '2026-12-12': [{ name: '민지', time: '08:55', checkedAt: '2026-12-12T08:55:00' }, { name: '현우', time: '09:40', checkedAt: '2026-12-12T09:40:00' }, { name: '수진', time: '10:15', checkedAt: '2026-12-12T10:15:00' }, { name: '왕머리', time: '11:02', checkedAt: '2026-12-12T11:02:00' }],
           '2026-12-15': [{ name: '지훈', time: '09:18', checkedAt: '2026-12-15T09:18:00' }, { name: '서연', time: '10:22', checkedAt: '2026-12-15T10:22:00' }],
           '2026-12-18': [
-            { name: '왕머리', time: '09:12', checkedAt: '2026-12-18T09:12:00' },
-            { name: '민지', time: '10:05', checkedAt: '2026-12-18T10:05:00' },
-            { name: '지훈', time: '11:20', checkedAt: '2026-12-18T11:20:00' }
+            { name: '민지', time: '09:15', checkedAt: '2026-12-18T09:15:00' },
+            { name: '지훈', time: '10:40', checkedAt: '2026-12-18T10:40:00' }
           ]
         },
         availability: {
-          '2026-12-19': { '왕머리': 'O', '민지': 'O', '서연': 'X', '지훈': 'O', '현우': 'O', '수진': 'O' },
           '2026-12-20': { '왕머리': 'O', '민지': 'O', '지훈': 'O', '서연': 'O', '현우': 'X', '수진': 'O' },
-          '2026-12-21': { '왕머리': 'X', '민지': 'X', '서연': 'O' },
-          '2026-12-22': { '왕머리': 'O', '민지': 'O', '서연': 'O' },
           '2026-12-23': { '왕머리': 'O', '민지': 'O', '서연': 'O', '지훈': 'O', '현우': 'O', '수진': 'O' },
-          '2026-12-24': { '왕머리': 'O', '민지': 'O', '서연': 'X', '현우': 'O' },
-          '2026-12-25': { '왕머리': 'O', '민지': 'O', '지훈': 'O', '서연': 'O', '현우': 'O', '수진': 'O' },
           '2026-12-26': { '지훈': 'O', '현우': 'O', '수진': 'O', '왕머리': 'O', '민지': 'X' },
-          '2026-12-27': { '왕머리': 'O', '지훈': 'O', '현우': 'O', '수진': 'O' },
-          '2026-12-29': { '민지': 'X', '서연': 'O', '현우': 'O' },
-          '2026-12-30': { '왕머리': 'O', '민지': 'O', '지훈': 'O', '서연': 'O', '현우': 'O', '수진': 'O' }
+          '2026-12-30': { '왕머리': 'O', '민지': 'O', '서연': 'O', '지훈': 'O', '현우': 'O', '수진': 'O' },
+          '2026-12-31': { '왕머리': 'O', '민지': 'X', '서연': 'O', '지훈': 'O', '현우': 'O', '수진': 'O' },
+          '2027-01-03': { '왕머리': 'O', '민지': 'O', '서연': 'O' },
+          '2027-01-09': { '왕머리': 'O', '민지': 'O', '서연': 'X' },
+          '2027-01-10': { '왕머리': 'O', '민지': 'O', '서연': 'O' },
+          '2027-01-16': { '왕머리': 'X', '민지': 'O', '서연': 'O' },
+          '2027-01-23': { '왕머리': 'O', '민지': 'O', '서연': 'O' },
+          '2027-01-24': { '왕머리': 'O', '민지': 'O', '서연': 'O' }
         }
       };
     }
@@ -1299,7 +1340,6 @@
 
     let state = loadState();
     let session = loadSession();
-    // Admin Mode activation is session-memory only (defaults OFF on every login / reload)
     let adminModeActive = false;
 
     let currentTab = 'home';
@@ -1356,6 +1396,12 @@
       if (compact) return `${ev.startTime}~${endTime}${dayOffset > 0 ? '+' : ''}`;
       return `${ev.startTime}~${endTime}${dayOffset > 0 ? ` (+${dayOffset}일)` : ''} (${ev.durationMinutes}분)`;
     }
+    function formatEventDateLabel(ev) {
+      if (ev.status === '일협' && ev.startDate && ev.endDate) {
+        return `${ev.startDate} ~ ${ev.endDate}`;
+      }
+      return ev.date || ev.startDate || '';
+    }
     function formatKoreanDateWithDay(dateStr) {
       const [y, m, d] = dateStr.split('-').map(Number);
       return `${y}년 ${m}월 ${d}일 (${WEEKDAYS_KO[new Date(y, m - 1, d).getDay()]})`;
@@ -1364,6 +1410,18 @@
       const [y, m, d] = dateStr.split('-').map(Number);
       const dt = new Date(y, m - 1, d + delta);
       return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+    function enumerateDates(startDate, endDate, maxDays = 120) {
+      const list = [];
+      if (!startDate || !endDate || startDate > endDate) return list;
+      let cur = startDate;
+      let safety = 0;
+      while (cur <= endDate && safety < maxDays) {
+        list.push(cur);
+        cur = addDays(cur, 1);
+        safety++;
+      }
+      return list;
     }
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -1409,12 +1467,8 @@
       ['header-site-subtitle', 'auth-site-subtitle', 'footer-site-subtitle'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = subtitle; });
     }
 
-    function getPinnedCover() {
-      return state.covers.find(c => c.pinned) || state.covers[0];
-    }
-    function getDisplayedCover() {
-      return previewCoverId ? (state.covers.find(c => c.id === previewCoverId) || getPinnedCover()) : getPinnedCover();
-    }
+    function getPinnedCover() { return state.covers.find(c => c.pinned) || state.covers[0]; }
+    function getDisplayedCover() { return previewCoverId ? (state.covers.find(c => c.id === previewCoverId) || getPinnedCover()) : getPinnedCover(); }
     function getCoverDDay(cover) {
       if (!cover.targetDate) return cover.title;
       const diff = Math.round((new Date(cover.targetDate + 'T00:00:00') - new Date(TODAY_STR + 'T00:00:00')) / 86400000);
@@ -1472,7 +1526,7 @@
       if (!member) { showAuthErr('login-error', '등록되지 않은 닉네임입니다. 아이디 생성 탭에서 가입해 주세요.'); return; }
       if (member.password !== pw) { showAuthErr('login-error', '비밀번호(숫자 4자리)가 일치하지 않습니다.'); return; }
       session.currentUser = member.name;
-      adminModeActive = false; // Always start un-activated until PIN entered
+      adminModeActive = false;
       availTargetUser = member.name;
       saveSession(remember);
       document.getElementById('login-pw').value = '';
@@ -1569,33 +1623,33 @@
       showToast('관리자 모드가 해제되었습니다. (조회 전용)');
     }
 
-    // ==================== APP SHELL & NAVIGATION ====================
+    // ==================== APP SHELL & SINGLE NAV ====================
     function renderAppShell() {
       applyBranding();
       const loggedIn = !!session.currentUser;
       document.getElementById('auth-gate').classList.toggle('hidden', loggedIn);
       document.getElementById('app-main').classList.toggle('hidden', !loggedIn);
 
-      const desktopNav = document.getElementById('desktop-nav');
-      const mobileNav = document.getElementById('mobile-nav');
+      const primaryNav = document.getElementById('primary-nav');
       const userChip = document.getElementById('header-user-chip');
+      const logoutBtn = document.getElementById('header-logout-btn');
       const adminBtn = document.getElementById('admin-mode-btn');
       const adminBar = document.getElementById('admin-active-bar');
       const adminBanner = document.getElementById('admin-active-banner');
 
       if (!loggedIn) {
-        desktopNav.classList.add('hidden'); desktopNav.classList.remove('lg:flex');
-        mobileNav.classList.add('hidden'); mobileNav.classList.remove('flex', 'lg:hidden');
+        primaryNav.classList.add('hidden');
         userChip.classList.add('hidden'); userChip.classList.remove('inline-flex');
+        logoutBtn.classList.add('hidden'); logoutBtn.classList.remove('inline-flex');
         adminBtn.classList.add('hidden'); adminBtn.classList.remove('inline-flex');
         adminBar.classList.add('hidden'); adminBar.classList.remove('flex');
         adminBanner.classList.add('hidden');
         return;
       }
 
-      desktopNav.classList.remove('hidden'); desktopNav.classList.add('lg:flex');
-      mobileNav.classList.remove('hidden'); mobileNav.classList.add('flex', 'lg:hidden');
+      primaryNav.classList.remove('hidden');
       userChip.classList.remove('hidden'); userChip.classList.add('inline-flex');
+      logoutBtn.classList.remove('hidden'); logoutBtn.classList.add('inline-flex');
       document.getElementById('header-user-name').textContent = session.currentUser;
       document.getElementById('header-user-initial').textContent = session.currentUser.charAt(0);
       document.getElementById('kpi-my-name').textContent = session.currentUser;
@@ -1611,12 +1665,12 @@
         adminBtn.classList.remove('hidden'); adminBtn.classList.add('inline-flex');
         adminBar.classList.add('hidden'); adminBar.classList.remove('flex');
         adminBanner.classList.add('hidden');
-        document.getElementById('attendance-helper-text').textContent = '오늘 날짜만 체크/취소 가능';
+        document.getElementById('attendance-helper-text').textContent = '오늘 날짜만 출석 가능 (취소 불가)';
       } else {
         adminBtn.classList.add('hidden'); adminBtn.classList.remove('inline-flex');
         adminBar.classList.add('hidden'); adminBar.classList.remove('flex');
         adminBanner.classList.add('hidden');
-        document.getElementById('attendance-helper-text').textContent = '오늘 날짜만 체크/취소 가능';
+        document.getElementById('attendance-helper-text').textContent = '오늘 날짜만 출석 가능 (취소 불가)';
       }
 
       if ((currentTab === 'members' || currentTab === 'site-admin') && !isAdmin) currentTab = 'home';
@@ -1631,19 +1685,18 @@
       document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
       document.getElementById(`tab-${tab}`).classList.remove('hidden');
 
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const isMobile = btn.classList.contains('flex-1');
+      document.querySelectorAll('#primary-nav .nav-btn').forEach(btn => {
         const isAdminTab = btn.classList.contains('admin-tab-nav');
         const active = btn.dataset.tab === tab;
         const lockEl = btn.querySelector('.nav-lock-icon');
         if (isAdminTab && !isAdmin) {
-          btn.classList.add('hidden'); btn.classList.remove('inline-flex', 'flex');
+          btn.classList.add('hidden'); btn.classList.remove('inline-flex');
           return;
         }
         if (lockEl) lockEl.classList.toggle('hidden', adminModeActive);
         btn.className = (isAdminTab ? 'nav-btn admin-tab-nav ' : 'nav-btn ') +
-          (isMobile ? 'flex-1 inline-flex items-center justify-center gap-1 py-2 px-2 text-xs ' : 'inline-flex items-center gap-1 px-3.5 py-1.5 text-sm ') +
-          (active ? 'rounded-lg font-extrabold bg-white text-indigo-600 shadow-sm whitespace-nowrap' : 'rounded-lg font-semibold text-slate-500 hover:text-slate-900 whitespace-nowrap');
+          'inline-flex items-center gap-1 px-3.5 sm:px-5 py-2 text-xs sm:text-sm rounded-xl transition-all whitespace-nowrap shrink-0 ' +
+          (active ? 'font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-sm' : 'font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-transparent');
       });
 
       renderAll();
@@ -1709,23 +1762,23 @@
       `).join('');
 
       const prefix = monthPrefix();
-      const monthEvents = state.events.filter(e => e.date.startsWith(prefix));
+      const monthEvents = state.events.filter(e => (e.date || '').startsWith(prefix));
       let totalAtt = 0;
       Object.entries(state.attendance).forEach(([d, arr]) => { if (d.startsWith(prefix)) totalAtt += arr.length; });
       const ranking = computeMonthlyRanking();
       const todayRecs = getTodayAttendanceRecords();
 
       document.getElementById('kpi-recruiting').textContent = monthEvents.filter(e => e.status === 'recruiting').length;
-      document.getElementById('kpi-coop').textContent = monthEvents.filter(e => e.status === '일협').length;
+      document.getElementById('kpi-coop').textContent = state.events.filter(e => e.status === '일협').length;
       document.getElementById('kpi-total-att').textContent = totalAtt;
       document.getElementById('kpi-my-att').textContent = (ranking.find(r => r.name === session.currentUser) || { count: 0 }).count;
 
-      const upcoming = state.events.filter(e => e.date >= TODAY_STR).sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)).slice(0, 4);
+      const upcoming = state.events.filter(e => (e.endDate || e.date) >= TODAY_STR).sort((a, b) => (a.date || a.startDate || '').localeCompare(b.date || b.startDate || '')).slice(0, 4);
       document.getElementById('home-upcoming-list').innerHTML = upcoming.length === 0
         ? `<div class="text-sm text-slate-400 text-center py-8">다가오는 일정이 없습니다.</div>`
         : upcoming.map(ev => {
             const st = getStatusMeta(ev.status);
-            return `<button type="button" onclick="openEventDetail('${escapeHtml(ev.id)}')" class="w-full text-left p-3.5 rounded-2xl border border-slate-200/80 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all flex items-center justify-between gap-3"><div class="min-w-0"><div class="flex items-center gap-2 mb-1"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${st.badgeCls}">${st.label}</span><span class="text-xs font-bold text-slate-500">${escapeHtml(ev.date)}</span></div><div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(ev.title)}</div><div class="text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(ev.location)} · <span class="font-bold text-indigo-600">${formatTimeRange(ev)}</span></div></div><div class="text-right shrink-0"><div class="text-xs font-extrabold ${st.countCls}">${ev.participants.length}/${ev.maxParticipants}명</div><div class="text-[11px] text-slate-400 mt-0.5">작성: ${escapeHtml(ev.author)}</div></div></button>`;
+            return `<button type="button" onclick="openEventDetail('${escapeHtml(ev.id)}')" class="w-full text-left p-3.5 rounded-2xl border border-slate-200/80 hover:border-indigo-300 hover:bg-indigo-50/30 transition-all flex items-center justify-between gap-3"><div class="min-w-0"><div class="flex items-center gap-2 mb-1"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold border ${st.badgeCls}">${st.label}</span><span class="text-xs font-bold text-slate-500">${escapeHtml(formatEventDateLabel(ev))}</span></div><div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(ev.title)}</div><div class="text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(ev.location)} · <span class="font-bold text-indigo-600">${formatTimeRange(ev)}</span></div></div><div class="text-right shrink-0"><div class="text-xs font-extrabold ${st.countCls}">${ev.participants.length}/${ev.maxParticipants}명</div><div class="text-[11px] text-slate-400 mt-0.5">작성: ${escapeHtml(ev.author)}</div></div></button>`;
           }).join('');
 
       document.getElementById('home-today-summary').innerHTML = todayRecs.length === 0
@@ -1779,28 +1832,32 @@
           const isToday = dateStr === TODAY_STR;
           const dow = new Date(currentYear, currentMonth - 1, d).getDay();
           const dayCls = isToday ? 'w-6 h-6 rounded-full bg-indigo-600 text-white flex items-center justify-center font-extrabold' : (dow === 0 ? 'text-rose-500 font-bold' : dow === 6 ? 'text-indigo-500 font-bold' : 'text-slate-700 font-bold');
-          const pills = filtered.filter(e => e.date === dateStr).sort((a, b) => a.startTime.localeCompare(b.startTime)).map(ev => {
+          const dayEvents = filtered.filter(e => e.status === '일협' ? (e.startDate || e.date) === dateStr : e.date === dateStr);
+          const pills = dayEvents.sort((a, b) => a.startTime.localeCompare(b.startTime)).map(ev => {
             const st = getStatusMeta(ev.status);
-            return `<button type="button" onclick="event.stopPropagation(); openEventDetail('${escapeHtml(ev.id)}')" class="w-full text-left px-1.5 py-1 rounded-lg border text-[10px] sm:text-[11px] leading-tight ${st.pillCls}"><div class="font-extrabold truncate">${escapeHtml(ev.title)}</div><div class="opacity-85 flex items-center justify-between gap-1 mt-0.5"><span class="truncate">${formatTimeRange(ev, true)}</span><span class="font-bold shrink-0">${ev.participants.length}/${ev.maxParticipants}</span></div></button>`;
+            return `<button type="button" onclick="event.stopPropagation(); openEventDetail('${escapeHtml(ev.id)}')" class="w-full text-left px-1.5 py-1 rounded-lg border text-[10px] sm:text-[11px] leading-tight ${st.pillCls}"><div class="font-extrabold truncate">${escapeHtml(ev.title)}</div><div class="opacity-85 flex items-center justify-between gap-1 mt-0.5"><span class="truncate">${ev.status === '일협' && ev.endDate ? `~${ev.endDate.slice(5)}` : formatTimeRange(ev, true)}</span><span class="font-bold shrink-0">${ev.participants.length}/${ev.maxParticipants}</span></div></button>`;
           }).join('');
           html += `<div onclick="openEventFormModal(null, '${dateStr}')" class="calendar-cell border-r border-b border-slate-100 p-1.5 ${isToday ? 'bg-indigo-50/20 ring-1 ring-inset ring-indigo-300' : 'bg-white'} hover:bg-indigo-50/30 cursor-pointer flex flex-col gap-1"><div class="text-xs ${dayCls}">${d}</div><div class="space-y-1">${pills}</div></div>`;
         }
         document.getElementById('schedule-calendar-grid').innerHTML = html;
       } else {
         calWrap.classList.add('hidden'); listWrap.classList.remove('hidden');
-        const list = filtered.filter(e => e.date.startsWith(monthPrefix())).sort((a, b) => a.date.localeCompare(b.date));
+        const list = filtered.sort((a, b) => (a.date || a.startDate || '').localeCompare(b.date || b.startDate || ''));
         listWrap.innerHTML = list.length === 0 ? `<div class="text-sm text-slate-400 text-center py-10">일정이 없습니다.</div>` : list.map(ev => {
           const st = getStatusMeta(ev.status);
-          return `<button type="button" onclick="openEventDetail('${escapeHtml(ev.id)}')" class="w-full text-left p-4 rounded-2xl border border-slate-200 hover:border-indigo-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><div class="flex items-center gap-2 mb-1"><span class="px-2 py-0.5 rounded-full text-xs font-bold border ${st.badgeCls}">${st.label}</span><span class="text-xs font-bold text-slate-500">${escapeHtml(ev.date)}</span></div><div class="text-base font-extrabold text-slate-900">${escapeHtml(ev.title)}</div><div class="text-xs text-slate-600">${escapeHtml(ev.location)} · <span class="font-bold text-indigo-600">${formatTimeRange(ev)}</span></div></div><div class="text-sm font-extrabold ${st.countCls}">${ev.participants.length}/${ev.maxParticipants}명</div></button>`;
+          return `<button type="button" onclick="openEventDetail('${escapeHtml(ev.id)}')" class="w-full text-left p-4 rounded-2xl border border-slate-200 hover:border-indigo-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><div><div class="flex items-center gap-2 mb-1"><span class="px-2 py-0.5 rounded-full text-xs font-bold border ${st.badgeCls}">${st.label}</span><span class="text-xs font-bold text-slate-500">${escapeHtml(formatEventDateLabel(ev))}</span></div><div class="text-base font-extrabold text-slate-900">${escapeHtml(ev.title)}</div><div class="text-xs text-slate-600">${escapeHtml(ev.location)} · <span class="font-bold text-indigo-600">${formatTimeRange(ev)}</span></div></div><div class="text-sm font-extrabold ${st.countCls}">${ev.participants.length}/${ev.maxParticipants}명</div></button>`;
         }).join('');
       }
 
-      // Render 일협 모아보기 directly underneath
-      const coopEvents = state.events.filter(e => e.status === '일협').sort((a, b) => a.date.localeCompare(b.date));
+      // 일협 모아보기 directly underneath calendar
+      const coopEvents = state.events.filter(e => e.status === '일협').sort((a, b) => (a.startDate || a.date).localeCompare(b.startDate || b.date));
       const coopEl = document.getElementById('schedule-coop-list');
       coopEl.innerHTML = coopEvents.length === 0
         ? `<div class="col-span-full text-sm text-slate-400 text-center py-8 bg-slate-50 rounded-2xl border border-dashed border-slate-200">등록된 일협 일정이 없습니다. [+ 일협 등록] 버튼을 눌러 추가해 보세요.</div>`
-        : coopEvents.map(ev => `
+        : coopEvents.map(ev => {
+            const sd = ev.startDate || ev.date;
+            const ed = ev.endDate || ev.date;
+            return `
             <div class="rounded-2xl border border-violet-200/80 bg-violet-50/25 p-4 flex flex-col justify-between gap-3 hover:border-violet-400 transition-colors">
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
@@ -1817,14 +1874,43 @@
               </div>
               <div class="pt-2.5 border-t border-violet-100 flex items-center gap-2">
                 <button type="button" onclick="openCoopAvailModal('${escapeHtml(ev.id)}')" class="flex-1 px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold transition-colors text-center">
-                  📅 ${escapeHtml(ev.date)} · 가능일정 보기
+                  📅 ${escapeHtml(sd)} ~ ${escapeHtml(ed)}
                 </button>
                 <button type="button" onclick="openEventDetail('${escapeHtml(ev.id)}')" class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold">상세</button>
               </div>
-            </div>`).join('');
+            </div>`;
+          }).join('');
     }
 
-    // Event Create/Edit Modal
+    // ==================== EVENT FORM MODAL (Status First + 일협 Date Range) ====================
+    function setEventFormStatus(status) {
+      document.getElementById('ef-status').value = status;
+      const isCoop = status === '일협';
+      document.getElementById('ef-single-date-wrap').classList.toggle('hidden', isCoop);
+      document.getElementById('ef-range-date-wrap').classList.toggle('hidden', !isCoop);
+
+      document.querySelectorAll('.ef-status-btn').forEach(btn => {
+        const s = btn.dataset.efStatus;
+        if (s === status) {
+          btn.className = 'ef-status-btn py-2 rounded-lg text-xs font-extrabold shadow-sm text-white ' +
+            (s === 'recruiting' ? 'bg-emerald-600' : s === '일협' ? 'bg-violet-600' : 'bg-slate-700');
+        } else {
+          btn.className = 'ef-status-btn py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-white/70';
+        }
+      });
+      if (isCoop) updateRangeBadge();
+    }
+
+    function updateRangeBadge() {
+      const sd = document.getElementById('ef-start-date').value;
+      const ed = document.getElementById('ef-end-date').value;
+      const badge = document.getElementById('ef-range-count-badge');
+      if (!sd || !ed) { badge.textContent = '기간 선택'; return; }
+      if (ed < sd) { badge.textContent = '종료일 확인 필요'; return; }
+      const diff = Math.round((new Date(ed + 'T00:00:00') - new Date(sd + 'T00:00:00')) / 86400000) + 1;
+      badge.textContent = `총 ${diff}일간`;
+    }
+
     function openEventFormModal(eventId = null, prefillDate = null, prefillStatus = 'recruiting') {
       const formTitle = document.getElementById('event-form-title');
       const submitBtn = document.getElementById('ef-submit-btn');
@@ -1834,28 +1920,38 @@
         document.getElementById('ef-id').value = ev.id;
         document.getElementById('ef-title').value = ev.title;
         document.getElementById('ef-location').value = ev.location;
-        document.getElementById('ef-date').value = ev.date;
-        document.getElementById('ef-start-time').value = ev.startTime;
-        document.getElementById('ef-duration').value = ev.durationMinutes;
-        document.getElementById('ef-max').value = ev.maxParticipants;
-        document.getElementById('ef-status').value = ev.status;
+        document.getElementById('ef-date').value = ev.date || TODAY_STR;
+        document.getElementById('ef-start-date').value = ev.startDate || ev.date || TODAY_STR;
+        document.getElementById('ef-end-date').value = ev.endDate || ev.date || TODAY_STR;
+        document.getElementById('ef-start-time').value = ev.startTime || '14:00';
+        document.getElementById('ef-start-time-coop').value = ev.startTime || '19:00';
+        document.getElementById('ef-duration').value = ev.durationMinutes || 75;
+        document.getElementById('ef-max').value = ev.maxParticipants || 4;
+        document.getElementById('ef-author-display').value = ev.author;
         document.getElementById('ef-memo').value = ev.memo || '';
+        setEventFormStatus(ev.status);
       } else {
+        const baseDate = prefillDate || TODAY_STR;
         formTitle.textContent = prefillStatus === '일협' ? '새 일협 일정 등록' : '새 방탈출 일정 등록';
         submitBtn.textContent = '일정 등록하기';
         document.getElementById('ef-id').value = '';
         document.getElementById('ef-title').value = '';
         document.getElementById('ef-location').value = '';
-        document.getElementById('ef-date').value = prefillDate || TODAY_STR;
+        document.getElementById('ef-date').value = baseDate;
+        document.getElementById('ef-start-date').value = baseDate;
+        document.getElementById('ef-end-date').value = addDays(baseDate, 14);
         document.getElementById('ef-start-time').value = '14:00';
+        document.getElementById('ef-start-time-coop').value = '19:00';
         document.getElementById('ef-duration').value = 75;
         document.getElementById('ef-max').value = 4;
-        document.getElementById('ef-status').value = prefillStatus;
+        document.getElementById('ef-author-display').value = session.currentUser;
         document.getElementById('ef-memo').value = '';
+        setEventFormStatus(prefillStatus);
       }
       updateLiveEndTimePreview();
       openModal('eventFormModal');
     }
+
     function setDurationPreset(mins) { document.getElementById('ef-duration').value = mins; updateLiveEndTimePreview(); }
     function updateLiveEndTimePreview() {
       const s = document.getElementById('ef-start-time').value || '14:00';
@@ -1869,17 +1965,33 @@
           : 'dur-chip px-2.5 py-1 rounded-lg bg-white border border-indigo-200 text-xs font-bold text-indigo-700 hover:bg-indigo-100';
       });
     }
+
     function submitEventForm(e) {
       e.preventDefault();
       const id = document.getElementById('ef-id').value;
+      const status = document.getElementById('ef-status').value;
+      let dateVal = document.getElementById('ef-date').value || TODAY_STR;
+      let startDate = undefined;
+      let endDate = undefined;
+
+      if (status === '일협') {
+        startDate = document.getElementById('ef-start-date').value;
+        endDate = document.getElementById('ef-end-date').value;
+        if (!startDate || !endDate) { showToast('일협 시작일과 종료일을 모두 선택해 주세요.'); return; }
+        if (endDate < startDate) { showToast('종료일은 시작일보다 빠를 수 없습니다.'); return; }
+        dateVal = startDate;
+      }
+
       const payload = {
         title: document.getElementById('ef-title').value.trim(),
         location: document.getElementById('ef-location').value.trim(),
-        date: document.getElementById('ef-date').value,
+        date: dateVal,
+        startDate,
+        endDate,
         startTime: document.getElementById('ef-start-time').value,
         durationMinutes: Math.max(10, Math.min(300, Number(document.getElementById('ef-duration').value) || 60)),
         maxParticipants: Math.max(1, Math.min(12, Number(document.getElementById('ef-max').value) || 4)),
-        status: document.getElementById('ef-status').value,
+        status,
         memo: document.getElementById('ef-memo').value.trim()
       };
       if (id) {
@@ -1894,7 +2006,7 @@
       if (id && activeEventId === id) openEventDetail(id);
     }
 
-    // Event Detail Modal (No Deletion Protection PIN)
+    // Event Detail Modal
     function openEventDetail(eventId) {
       activeEventId = eventId;
       const ev = state.events.find(e => e.id === eventId); if (!ev) return;
@@ -1907,10 +2019,12 @@
       document.getElementById('ed-author-badge').textContent = `작성자: ${ev.author}`;
       document.getElementById('ed-title').textContent = ev.title;
       document.getElementById('ed-location').textContent = ev.location;
-      document.getElementById('ed-date').textContent = ev.date;
+      document.getElementById('ed-date').textContent = formatEventDateLabel(ev);
       document.getElementById('ed-time-range').textContent = formatTimeRange(ev);
       const memoEl = document.getElementById('ed-memo');
       memoEl.textContent = ev.memo || ''; memoEl.classList.toggle('hidden', !ev.memo);
+
+      document.getElementById('ed-coop-avail-btn').classList.toggle('hidden', ev.status !== '일협');
 
       const toggleBtn = document.getElementById('ed-toggle-status-btn');
       const editBtn = document.getElementById('ed-edit-btn');
@@ -1960,6 +2074,11 @@
       openModal('eventDetailModal');
     }
 
+    function openCoopAvailFromDetail() {
+      const id = activeEventId;
+      closeModal('eventDetailModal');
+      if (id) openCoopAvailModal(id);
+    }
     function toggleEventStatus() {
       const ev = state.events.find(e => e.id === activeEventId);
       if (!ev || (!adminModeActive && session.currentUser !== ev.author)) return;
@@ -2014,38 +2133,70 @@
       saveState(); closeModal('renameParticipantModal'); renderAll(); openEventDetail(ev.id);
     }
 
-    // 일협 멤버 전용 가능일정 Modal
+    // ==================== 일협 가능일정 모달 (STRICTLY restricted to startDate..endDate) ====================
     function openCoopAvailModal(eventId) {
       const ev = state.events.find(e => e.id === eventId); if (!ev) return;
       activeCoopAvailEventId = eventId;
-      activeCoopAvailDate = ev.date || TODAY_STR;
+      const sd = ev.startDate || ev.date || TODAY_STR;
+      activeCoopAvailDate = sd;
       renderCoopAvailModal();
       openModal('coopAvailModal');
     }
-    function shiftCoopAvailDate(delta) { activeCoopAvailDate = addDays(activeCoopAvailDate, delta); renderCoopAvailModal(); }
-    function changeCoopAvailDate(val) { if (val) { activeCoopAvailDate = val; renderCoopAvailModal(); } }
+    function selectCoopAvailDate(dateStr) {
+      activeCoopAvailDate = dateStr;
+      renderCoopAvailModal();
+    }
+    function shiftCoopAvailDate(delta) {
+      const ev = state.events.find(e => e.id === activeCoopAvailEventId); if (!ev) return;
+      const sd = ev.startDate || ev.date;
+      const ed = ev.endDate || ev.date;
+      const next = addDays(activeCoopAvailDate, delta);
+      if (next < sd || next > ed) return;
+      activeCoopAvailDate = next;
+      renderCoopAvailModal();
+    }
     function renderCoopAvailModal() {
       const ev = state.events.find(e => e.id === activeCoopAvailEventId); if (!ev) return;
+      const sd = ev.startDate || ev.date;
+      const ed = ev.endDate || ev.date;
+      const rangeDates = enumerateDates(sd, ed, 120);
+      if (activeCoopAvailDate < sd) activeCoopAvailDate = sd;
+      if (activeCoopAvailDate > ed) activeCoopAvailDate = ed;
+
       const members = ev.participants;
+      document.getElementById('cam-title').textContent = ev.title;
+      document.getElementById('cam-subtitle').textContent = `${ev.location} · 참여 멤버 ${members.length}명`;
+      document.getElementById('cam-range-text').textContent = `${sd} ~ ${ed}`;
+      document.getElementById('cam-range-count').textContent = `${rangeDates.length}일간`;
+
+      // Render strictly dates inside [sd..ed]
+      document.getElementById('cam-date-chips').innerHTML = rangeDates.map(d => {
+        const entries = state.availability[d] || {};
+        const oCnt = members.filter(m => entries[m] === 'O').length;
+        const allOk = members.length > 0 && oCnt === members.length;
+        const isSel = d === activeCoopAvailDate;
+        const [, mm, dd] = d.split('-');
+        let cls = 'bg-white text-slate-700 border-slate-200 hover:bg-violet-100';
+        if (isSel) cls = 'bg-violet-600 text-white border-violet-600 shadow-sm';
+        else if (allOk) cls = 'bg-emerald-100 text-emerald-800 border-emerald-300 font-extrabold';
+        else if (oCnt > 0) cls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        return `<button type="button" onclick="selectCoopAvailDate('${d}')" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition-colors ${cls}">${Number(mm)}/${Number(dd)}${oCnt > 0 ? ` <span class="opacity-80">(${oCnt})</span>` : ''}${allOk ? '★' : ''}</button>`;
+      }).join('');
+
+      document.getElementById('cam-prev-btn').disabled = activeCoopAvailDate <= sd;
+      document.getElementById('cam-next-btn').disabled = activeCoopAvailDate >= ed;
+
       const entries = state.availability[activeCoopAvailDate] || {};
       const oList = members.filter(m => entries[m] === 'O');
       const xList = members.filter(m => entries[m] === 'X');
       const uList = members.filter(m => !entries[m]);
 
-      document.getElementById('cam-title').textContent = ev.title;
-      document.getElementById('cam-subtitle').textContent = `${ev.location} · 참여 멤버 ${members.length}명`;
       document.getElementById('cam-date-label').textContent = formatKoreanDateWithDay(activeCoopAvailDate);
-      document.getElementById('cam-date-picker').value = activeCoopAvailDate;
+      document.getElementById('cam-date-summary').textContent = oList.length === members.length && members.length > 0 ? '🎉 전원 가능!' : `가능 ${oList.length} · 불가 ${xList.length} · 미응답 ${uList.length}`;
       document.getElementById('cam-o-count').textContent = oList.length;
       document.getElementById('cam-x-count').textContent = xList.length;
       document.getElementById('cam-u-count').textContent = uList.length;
       document.getElementById('cam-my-name').textContent = session.currentUser;
-
-      // Quick chips for dates in current month where ALL members are O
-      const allOkDates = Object.keys(state.availability).filter(d => d.startsWith(monthPrefix()) && members.length > 0 && members.every(m => state.availability[d][m] === 'O')).sort();
-      document.getElementById('cam-all-ok-chips').innerHTML = allOkDates.length
-        ? `<span class="text-[11px] font-bold text-emerald-700 mr-1 self-center">전원 가능:</span>` + allOkDates.slice(0, 4).map(d => `<button type="button" onclick="changeCoopAvailDate('${d}')" class="px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${d === activeCoopAvailDate ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">${d.slice(5)}</button>`).join('')
-        : '';
 
       const chip = (n, cls) => `<span class="px-2.5 py-1 rounded-full text-xs font-bold ${cls}">${escapeHtml(n)}</span>`;
       document.getElementById('cam-o-list').innerHTML = oList.length ? oList.map(n => chip(n, 'bg-emerald-100 text-emerald-800')).join('') : `<span class="text-xs text-emerald-700/60">없음</span>`;
@@ -2231,15 +2382,17 @@
       openModal('confirmModal');
     }
 
-    // ==================== TAB 4: 출석체크 ====================
+    // ==================== TAB 4: 출석체크 (NO Cancel Button for Regular Members) ====================
     function renderAttendance() {
       const todayRecs = getTodayAttendanceRecords();
-      const checkedToday = todayRecs.some(r => r.name === session.currentUser);
-      const qBtn = document.getElementById('att-quick-today-btn');
-      qBtn.textContent = checkedToday ? '오늘 출석 취소' : `오늘(${TODAY_STR}) 출석 체크`;
-      qBtn.className = checkedToday
-        ? 'px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-extrabold transition-colors whitespace-nowrap shrink-0'
-        : 'px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition-colors whitespace-nowrap shrink-0';
+      const myTodayRec = todayRecs.find(r => r.name === session.currentUser);
+      const area = document.getElementById('att-quick-today-area');
+
+      if (myTodayRec) {
+        area.innerHTML = `<span class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 text-sm font-extrabold whitespace-nowrap">✅ 오늘 출석 완료 (${escapeHtml(myTodayRec.time)})</span>`;
+      } else {
+        area.innerHTML = `<button type="button" onclick="checkInTodayOnce()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm transition-colors whitespace-nowrap">오늘(${TODAY_STR}) 출석 체크</button>`;
+      }
 
       const firstDay = new Date(currentYear, currentMonth - 1, 1).getDay();
       const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
@@ -2266,18 +2419,16 @@
         : ranking.map((r, i) => `<div class="space-y-1"><div class="flex items-center justify-between text-xs"><div class="flex items-center gap-1.5 min-w-0"><span class="w-5 text-center font-extrabold shrink-0">${i < 3 ? medals[i] : i + 1}</span><span class="font-bold text-slate-900 truncate">${escapeHtml(r.name)}</span></div><span class="font-extrabold text-indigo-600 shrink-0">${r.count}회</span></div><div class="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style="width:${Math.round((r.count / maxCount) * 100)}%"></div></div></div>`).join('');
     }
 
-    function toggleTodayQuickAttendance() {
+    function checkInTodayOnce() {
       if (!state.attendance[TODAY_STR]) state.attendance[TODAY_STR] = [];
-      const idx = state.attendance[TODAY_STR].findIndex(r => r.name === session.currentUser);
-      if (idx >= 0) {
-        state.attendance[TODAY_STR].splice(idx, 1);
-        showToast('오늘 출석이 취소되었습니다.');
-      } else {
-        const hhmm = getCurrentHHMM();
-        state.attendance[TODAY_STR].push({ name: session.currentUser, time: hhmm, checkedAt: new Date().toISOString() });
-        showToast(`오늘 출석 완료! (${hhmm})`);
+      if (state.attendance[TODAY_STR].some(r => r.name === session.currentUser)) {
+        showToast('이미 오늘 출석 체크를 완료했습니다.');
+        return;
       }
+      const hhmm = getCurrentHHMM();
+      state.attendance[TODAY_STR].push({ name: session.currentUser, time: hhmm, checkedAt: new Date().toISOString() });
       saveState(); renderAll();
+      showToast(`오늘 출석 완료! (${hhmm})`);
     }
     function openAttendanceModal(dateStr) {
       activeAttendanceDate = dateStr;
@@ -2291,29 +2442,28 @@
       document.getElementById('att-modal-readonly-notice').classList.toggle('hidden', isToday || adminModeActive);
       document.getElementById('att-modal-list').innerHTML = records.length === 0
         ? `<span class="text-xs text-slate-400 m-auto">출석한 멤버가 없습니다.</span>`
-        : records.map(r => {
-            const canDel = adminModeActive || (isToday && r.name === session.currentUser);
-            return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">${escapeHtml(r.name)} <span class="text-[10px] opacity-70">${escapeHtml(r.time)}</span>${canDel ? `<button type="button" onclick="removeAttendance('${activeAttendanceDate}', '${escapeHtml(r.name)}')" class="ml-0.5 text-indigo-500 hover:text-rose-600 font-extrabold">×</button>` : ''}</span>`;
-          }).join('');
-      const selfBtn = document.getElementById('att-self-toggle-btn');
-      const isChecked = records.some(r => r.name === session.currentUser);
+        : records.map(r => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">${escapeHtml(r.name)} <span class="text-[10px] opacity-70">${escapeHtml(r.time)}</span>${adminModeActive ? `<button type="button" onclick="removeAttendance('${activeAttendanceDate}', '${escapeHtml(r.name)}')" class="ml-0.5 text-indigo-500 hover:text-rose-600 font-extrabold">×</button>` : ''}</span>`).join('');
+
+      const area = document.getElementById('att-self-action-area');
+      const myRec = records.find(r => r.name === session.currentUser);
+
       if (!isToday && !adminModeActive) {
-        selfBtn.disabled = true; selfBtn.textContent = '🔒 당일 날짜에만 출석체크 가능';
-        selfBtn.className = 'w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed';
+        area.innerHTML = `<div class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold text-center">🔒 당일 날짜에만 출석체크 가능</div>`;
+      } else if (myRec) {
+        area.innerHTML = `<div class="w-full py-2.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-800 text-sm font-extrabold text-center">✅ 오늘 출석 완료 (${escapeHtml(myRec.time)})</div>`;
       } else {
-        selfBtn.disabled = false;
-        selfBtn.textContent = isChecked ? `${session.currentUser}님 출석 취소하기` : `${session.currentUser}님 출석 체크하기`;
-        selfBtn.className = isChecked ? 'w-full py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-extrabold' : 'w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold';
+        area.innerHTML = `<button type="button" onclick="checkInOnActiveDate()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold transition-colors">${escapeHtml(session.currentUser)}님 출석 체크하기</button>`;
       }
       document.getElementById('att-admin-panel').classList.toggle('hidden', !adminModeActive);
     }
-    function toggleSelfAttendance() {
+    function checkInOnActiveDate() {
       if (activeAttendanceDate !== TODAY_STR && !adminModeActive) return;
       if (!state.attendance[activeAttendanceDate]) state.attendance[activeAttendanceDate] = [];
-      const idx = state.attendance[activeAttendanceDate].findIndex(r => r.name === session.currentUser);
-      if (idx >= 0) state.attendance[activeAttendanceDate].splice(idx, 1);
-      else state.attendance[activeAttendanceDate].push({ name: session.currentUser, time: getCurrentHHMM(), checkedAt: new Date().toISOString() });
+      if (state.attendance[activeAttendanceDate].some(r => r.name === session.currentUser)) return;
+      const hhmm = getCurrentHHMM();
+      state.attendance[activeAttendanceDate].push({ name: session.currentUser, time: hhmm, checkedAt: new Date().toISOString() });
       saveState(); renderAttendanceModalContent(); renderAll();
+      showToast(`출석 완료! (${hhmm})`);
     }
     function adminAddAttendance() {
       if (!adminModeActive) return;
@@ -2326,12 +2476,12 @@
       input.value = ''; saveState(); renderAttendanceModalContent(); renderAll();
     }
     function removeAttendance(dateStr, name) {
-      if (!adminModeActive && (dateStr !== TODAY_STR || name !== session.currentUser)) return;
+      if (!adminModeActive) return; // Strictly admin-only override
       state.attendance[dateStr] = (state.attendance[dateStr] || []).filter(r => r.name !== name);
       saveState(); renderAttendanceModalContent(); renderAll();
     }
 
-    // ==================== TAB 5: 모임원 (View-Only until PIN Activated) ====================
+    // ==================== TAB 5: 모임원 ====================
     function buildReadonlyBannerHtml() {
       if (adminModeActive) {
         return `<div class="p-3.5 rounded-2xl bg-amber-100 border border-amber-300 text-amber-900 text-xs font-extrabold flex items-center justify-between gap-2"><span>🔓 관리자 모드 활성화됨 — 모든 수정·추가·삭제 권한이 열려 있습니다.</span><button type="button" onclick="deactivateAdminMode()" class="px-3 py-1.5 rounded-xl bg-amber-700 text-white text-xs font-extrabold shrink-0">해제</button></div>`;
@@ -2341,8 +2491,10 @@
     function syncAdminControlsLock() {
       document.querySelectorAll('.admin-ctrl').forEach(el => { el.disabled = !adminModeActive; });
       const uploadLbl = document.getElementById('sa-logo-upload-label');
-      if (uploadLbl) uploadLbl.classList.toggle('opacity-50', !adminModeActive);
-      if (uploadLbl) uploadLbl.classList.toggle('pointer-events-none', !adminModeActive);
+      if (uploadLbl) {
+        uploadLbl.classList.toggle('opacity-50', !adminModeActive);
+        uploadLbl.classList.toggle('pointer-events-none', !adminModeActive);
+      }
     }
 
     function renderMembersTab() {
@@ -2363,7 +2515,7 @@
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button type="button" onclick="openEditAdminModal('${escapeHtml(a.name)}')" class="admin-ctrl px-2 py-1 rounded-lg bg-amber-100 text-amber-800 text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed">PIN/이름</button>
-            <button type="button" onclick="openDemoteAdminConfirm('${escapeHtml(a.name)}')" ${lastAdmin ? 'title="최소 1명의 관리자는 유지되어야 합니다."' : ''} class="admin-ctrl px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed" ${lastAdmin ? 'data-force-disable="1"' : ''}>해제</button>
+            <button type="button" onclick="openDemoteAdminConfirm('${escapeHtml(a.name)}')" ${lastAdmin ? 'data-force-disable="1"' : ''} class="admin-ctrl px-2 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold disabled:opacity-40 disabled:cursor-not-allowed">해제</button>
           </div>
         </div>`).join('');
 
@@ -2398,7 +2550,6 @@
       document.querySelectorAll('[data-force-disable="1"]').forEach(el => { el.disabled = true; });
     }
 
-    // Unlimited Add Admin
     function openAddAdminModal() {
       if (!adminModeActive) return;
       const nonAdmins = state.members.filter(m => !isAdminName(m.name));
@@ -2539,7 +2690,7 @@
       saveState(); closeModal('deleteMemberModal'); renderAppShell(); showToast(`${name}님이 삭제되었습니다.`);
     }
 
-    // ==================== TAB 6: 사이트 관리 (홈변경창, View-Only until PIN Activated) ====================
+    // ==================== TAB 6: 사이트 관리 ====================
     function renderSiteAdminTab() {
       if (!isCurrentUserAdmin()) return;
       document.querySelector('.site-status-banner').innerHTML = buildReadonlyBannerHtml();
@@ -2580,11 +2731,7 @@
       syncAdminControlsLock();
     }
 
-    function toggleInviteVisibility() {
-      if (!adminModeActive) return;
-      inviteVisible = !inviteVisible;
-      renderSiteAdminTab();
-    }
+    function toggleInviteVisibility() { if (!adminModeActive) return; inviteVisible = !inviteVisible; renderSiteAdminTab(); }
     function saveInviteCode() {
       if (!adminModeActive) return;
       const val = document.getElementById('sa-invite-input').value.trim();
@@ -2616,11 +2763,7 @@
       state.siteConfig.logoUrl = document.getElementById('sa-logo-url').value.trim() || '10396.jpg';
       saveState(); applyBranding(); showToast('상단 로고 및 사이트 정보가 저장되었습니다.');
     }
-    function resetDefaultLogo() {
-      if (!adminModeActive) return;
-      document.getElementById('sa-logo-url').value = '10396.jpg';
-      saveBranding();
-    }
+    function resetDefaultLogo() { if (!adminModeActive) return; document.getElementById('sa-logo-url').value = '10396.jpg'; saveBranding(); }
     function updateLiveCaptionPreview() {
       setCoverImg(document.getElementById('sa-cap-prev-img'), getPinnedCover());
       document.getElementById('sa-cap-prev-title').textContent = document.getElementById('sa-cap-title').value;
@@ -2691,12 +2834,8 @@
         imageUrl: document.getElementById('ce-image').value.trim(),
         theme: 'xmas'
       };
-      if (id) {
-        const c = state.covers.find(x => x.id === id);
-        if (c) Object.assign(c, payload);
-      } else {
-        state.covers.push({ id: 'cover_' + Date.now(), ...payload, pinned: false });
-      }
+      if (id) { const c = state.covers.find(x => x.id === id); if (c) Object.assign(c, payload); }
+      else { state.covers.push({ id: 'cover_' + Date.now(), ...payload, pinned: false }); }
       saveState(); closeModal('coverEditModal'); renderHome(); renderSiteAdminTab(); showToast('시즌 커버가 저장되었습니다.');
     }
     function openDeleteCoverConfirm(id) {
