@@ -655,6 +655,18 @@
       return dayAdd > 0 ? `${eh}:${em} (+${dayAdd}일)` : `${eh}:${em}`;
     }
 
+    function isStartTimeTbd(ev) {
+      if (!ev || ev.status === "coop") return false;
+      return !!ev.startTimeTbd || !String(ev.startTime || "").trim();
+    }
+
+    function formatEventTimeShort(ev) {
+      if (!ev) return "";
+      if (ev.status === "coop") return "일협";
+      if (isStartTimeTbd(ev)) return "시작시간 미정";
+      return formatTime24(ev.startTime);
+    }
+
     function isEventRecruiting(ev) {
       if (ev.status === "recruiting") return true;
       if (ev.status === "coop") {
@@ -928,7 +940,7 @@
                       ${statusBadge(ev)}
                       <span class="font-bold text-sm text-amber-950 truncate">${esc(ev.title)}</span>
                     </div>
-                    <div class="text-xs text-amber-700 mt-1">${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date}${ev.startTime ? ` ${formatTime24(ev.startTime)}` : ""}`} · ${esc(formatLocation(ev))}</div>
+                    <div class="text-xs text-amber-700 mt-1">${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date} ${formatEventTimeShort(ev)}`} · ${esc(formatLocation(ev))}</div>
                   </div>
                   <div class="text-xs font-bold text-amber-900 whitespace-nowrap">${esc(formatCapacity(ev))}</div>
                 </div>
@@ -1139,7 +1151,7 @@
                 <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 flex items-center justify-between gap-2 cursor-pointer hover:bg-yellow-50" data-ev-pill="${esc(ev.id)}">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">${statusBadge(ev)}<span class="font-bold text-sm text-amber-950">${esc(ev.title)}</span></div>
-                    <div class="text-xs text-amber-700 mt-1">${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date}${ev.startTime ? ` ${formatTime24(ev.startTime)}` : ""} (${ev.durationMinutes || 0}분)`} · ${esc(formatLocation(ev))}</div>
+                    <div class="text-xs text-amber-700 mt-1">${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date} ${formatEventTimeShort(ev)}${Number(ev.durationMinutes) > 0 ? ` (${ev.durationMinutes}분)` : ""}`} · ${esc(formatLocation(ev))}</div>
                   </div>
                   <div class="text-xs font-bold text-amber-900 whitespace-nowrap">${esc(formatCapacity(ev))}</div>
                 </div>
@@ -1209,6 +1221,7 @@
       const d = ev?.date || presetDate || TODAY_ISO;
       const ed = ev?.endDate || d;
       const unlimited = !!ev?.unlimitedParticipants;
+      const startTimeTbd = isEdit ? isStartTimeTbd(ev) : false;
       const adminEditHost = isAdminActive();
       const parsedStart = formatTime24(ev?.startTime || "19:00") || "19:00";
       const [startHourInit, startMinInit] = parsedStart.split(":");
@@ -1289,8 +1302,8 @@
               <div>
                 <label class="block text-xs font-bold text-amber-900 mb-1">희망 시작시간 (24시간)</label>
                 <div class="grid grid-cols-2 gap-1.5">
-                  <select id="ev-start-hour" class="input-warm !px-2 text-sm" aria-label="시작 시 (24시간)">${hourOptionsHtml}</select>
-                  <select id="ev-start-min" class="input-warm !px-2 text-sm" aria-label="시작 분">${minOptionsHtml}</select>
+                  <select id="ev-start-hour" class="input-warm !px-2 text-sm" aria-label="시작 시 (24시간)" ${startTimeTbd ? "disabled" : ""}>${hourOptionsHtml}</select>
+                  <select id="ev-start-min" class="input-warm !px-2 text-sm" aria-label="시작 분" ${startTimeTbd ? "disabled" : ""}>${minOptionsHtml}</select>
                 </div>
               </div>
               <div>
@@ -1298,6 +1311,10 @@
                 <input id="ev-duration" type="number" min="1" max="300" step="1" class="input-warm" value="${ev?.durationMinutes || 75}" />
               </div>
             </div>
+            <label class="flex items-center gap-2 text-xs font-bold text-amber-900 cursor-pointer">
+              <input id="ev-start-tbd" type="checkbox" ${startTimeTbd ? "checked" : ""} />
+              시작시간 미정
+            </label>
             <div id="ev-endtime-preview" class="text-xs font-bold text-amber-800 bg-yellow-50 border border-yellow-200 rounded-xl px-3 py-2"></div>
           </div>
 
@@ -1346,8 +1363,15 @@
       };
 
       const updatePreview = () => {
-        const st = getStartTimeFromForm();
+        const isTbd = !!document.getElementById("ev-start-tbd")?.checked;
         const dur = Number(document.getElementById("ev-duration").value || 0);
+        if (isTbd) {
+          document.getElementById("ev-endtime-preview").textContent = dur > 0
+            ? `⏰ 시작시간 미정 (테마 시간 ${dur}분)`
+            : "⏰ 시작시간 미정";
+          return;
+        }
+        const st = getStartTimeFromForm();
         const end = calcEndTime(st, dur);
         document.getElementById("ev-endtime-preview").textContent = end ? `⏰ ${st} ~ ${end} (24시간 기준)` : "시작 시간과 테마 시간(분)을 입력하세요.";
       };
@@ -1356,6 +1380,11 @@
       document.getElementById("ev-start-hour").addEventListener("change", updatePreview);
       document.getElementById("ev-start-min").addEventListener("change", updatePreview);
       document.getElementById("ev-duration").addEventListener("input", updatePreview);
+      document.getElementById("ev-start-tbd").addEventListener("change", (e) => {
+        document.getElementById("ev-start-hour").disabled = e.target.checked;
+        document.getElementById("ev-start-min").disabled = e.target.checked;
+        updatePreview();
+      });
       document.getElementById("ev-unlimited").addEventListener("change", (e) => {
         document.getElementById("ev-max").disabled = e.target.checked;
       });
@@ -1372,6 +1401,7 @@
         const dVal = document.getElementById("ev-date").value;
         const edVal = st === "coop" ? (document.getElementById("ev-enddate").value || dVal) : dVal;
         const unl = document.getElementById("ev-unlimited").checked;
+        const isStartTbd = st !== "coop" && !!document.getElementById("ev-start-tbd")?.checked;
         const hostSelect = document.getElementById("ev-host");
         const liveEv = isEdit ? (state.events || []).find(x => x.id === ev.id) : null;
         const baseHost = liveEv ? liveEv.host : (isEdit ? ev.host : session.user);
@@ -1389,7 +1419,8 @@
           store: document.getElementById("ev-store").value.trim(),
           date: dVal,
           endDate: edVal >= dVal ? edVal : dVal,
-          startTime: st === "coop" ? "" : getStartTimeFromForm(),
+          startTime: (st === "coop" || isStartTbd) ? "" : getStartTimeFromForm(),
+          startTimeTbd: isStartTbd,
           durationMinutes: st === "coop" ? 0 : Number(document.getElementById("ev-duration").value || 0),
           minParticipants: Number(document.getElementById("ev-min").value || 1),
           maxParticipants: unl ? 0 : Number(document.getElementById("ev-max").value || 3),
@@ -1421,8 +1452,9 @@
       const participants = Array.isArray(ev.participants) ? ev.participants : [];
       const isJoined = participants.includes(me);
       const canManage = isAdminActive() || ev.host === me;
-      const startTime24 = ev.status === "coop" ? "" : formatTime24(ev.startTime);
-      const endTime = ev.status === "coop" ? "" : calcEndTime(startTime24, ev.durationMinutes);
+      const detailTimeTbd = isStartTimeTbd(ev);
+      const startTime24 = (ev.status === "coop" || detailTimeTbd) ? "" : formatTime24(ev.startTime);
+      const endTime = (ev.status === "coop" || detailTimeTbd) ? "" : calcEndTime(startTime24, ev.durationMinutes);
 
       openModal(`
         <div class="flex items-start justify-between gap-2 mb-3">
@@ -1435,7 +1467,7 @@
         <div class="space-y-1.5 text-sm text-amber-900 bg-amber-50 p-3 rounded-xl border border-amber-200 mb-4">
           <div><strong>지역 / 매장:</strong> ${esc(formatLocation(ev))}</div>
           <div><strong>날짜:</strong> ${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date}`}</div>
-          ${ev.status !== "coop" ? `<div><strong>시간:</strong> ${esc(startTime24 || "-")} ~ ${esc(endTime || "-")} (${ev.durationMinutes || 0}분)</div>` : ""}
+          ${ev.status !== "coop" ? `<div><strong>시간:</strong> ${detailTimeTbd ? `시작시간 미정${Number(ev.durationMinutes) > 0 ? ` (${ev.durationMinutes}분)` : ""}` : `${esc(startTime24 || "-")} ~ ${esc(endTime || "-")} (${ev.durationMinutes || 0}분)`}</div>` : ""}
           <div><strong>인원:</strong> ${esc(formatCapacity(ev))}</div>
           ${ev.memo ? `<div><strong>메모:</strong> ${esc(ev.memo)}</div>` : ""}
         </div>
@@ -1730,7 +1762,7 @@
                     ${statusBadge(ev)}
                     <span class="font-bold text-amber-950 truncate">${esc(ev.title)}</span>
                   </div>
-                  <span class="text-amber-700 whitespace-nowrap">${esc(ev.status === "coop" ? "일협" : formatTime24(ev.startTime))} · ${esc(formatCapacity(ev))}</span>
+                  <span class="text-amber-700 whitespace-nowrap">${esc(formatEventTimeShort(ev))} · ${esc(formatCapacity(ev))}</span>
                 </div>
               `).join("")}
             </div>
