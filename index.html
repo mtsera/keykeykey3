@@ -807,9 +807,9 @@
 
       main.innerHTML = `
         <section class="card overflow-hidden">
-          <div class="relative h-48 sm:h-64 bg-gradient-to-br from-amber-200 via-yellow-200 to-amber-400 flex items-center justify-center overflow-hidden">
-            <img id="home-cover-img" src="${esc(state.site?.coverUrl || "10400.jpg")}" alt="cover" class="w-full h-full object-cover" />
-            <div id="home-cover-fallback" style="display:none;" class="w-full h-full flex-col items-center justify-center text-amber-950 p-4 text-center">
+          <div class="relative min-h-[12rem] bg-gradient-to-br from-amber-100 via-yellow-50 to-amber-200 flex items-center justify-center overflow-hidden">
+            <img id="home-cover-img" src="${esc(state.site?.coverUrl || "10400.jpg")}" alt="cover" class="w-full h-auto max-h-[75vh] object-contain block mx-auto" />
+            <div id="home-cover-fallback" style="display:none;" class="w-full py-12 flex-col items-center justify-center text-amber-950 p-4 text-center">
               <div class="text-5xl mb-2">🎄🔑</div>
               <div class="font-black text-xl">${esc(state.site?.coverTitle || "keykeykey3")}</div>
             </div>
@@ -913,8 +913,8 @@
           <button type="button" id="qc-close" class="font-bold text-lg px-2 text-amber-800">✕</button>
         </div>
         <form id="qc-form" class="space-y-3">
-          <div class="rounded-xl overflow-hidden border border-amber-200 bg-amber-50 h-44 flex items-center justify-center">
-            <img id="qc-preview" src="${esc(pendingCoverUrl)}" alt="preview" class="w-full h-full object-cover" />
+          <div class="rounded-xl overflow-hidden border border-amber-200 bg-amber-50 min-h-[10rem] flex items-center justify-center">
+            <img id="qc-preview" src="${esc(pendingCoverUrl)}" alt="preview" class="w-full h-auto max-h-60 object-contain block mx-auto" />
             <div id="qc-preview-fb" style="display:none;" class="text-sm text-amber-800 font-bold">미리보기 없음</div>
           </div>
           <div class="flex flex-wrap gap-2">
@@ -1092,7 +1092,7 @@
                     <span class="font-bold text-sm text-violet-950">${esc(ev.title)}</span>
                     <span class="badge bg-violet-100 text-violet-800">${esc(formatCapacity(ev))}</span>
                   </div>
-                  <div class="text-xs text-violet-800 mt-1">기간: ${ev.date} ~ ${ev.endDate} · 작성자: ${esc(ev.host)}</div>
+                  <div class="text-xs text-violet-800 mt-1">기간: ${ev.date} ~ ${ev.endDate} · 등록자: ${esc(ev.host)}</div>
                   <div class="flex gap-2 mt-2">
                     <button type="button" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-xs font-bold" data-coop-avail="${esc(ev.id)}">일협 가능일정</button>
                     <button type="button" class="px-2.5 py-1 rounded-lg bg-white border border-violet-200 text-violet-900 text-xs font-bold" data-ev-pill="${esc(ev.id)}">상세/참여</button>
@@ -1137,12 +1137,24 @@
       });
     }
 
-    function openEventFormModal(ev, presetDate) {
+    function openEventFormModal(ev, presetDate, focusHost = false) {
       const isEdit = !!ev;
       const status = ev?.status || "recruiting";
       const d = ev?.date || presetDate || TODAY_ISO;
       const ed = ev?.endDate || d;
       const unlimited = !!ev?.unlimitedParticipants;
+      const adminEditHost = isAdminActive();
+      const currentHost = isEdit ? (ev.host || session.user) : session.user;
+      const hostOptionsHtml = (() => {
+        if (!adminEditHost) return "";
+        const memberNames = (state.members || []).map(m => m.nickname);
+        const extra = (!memberNames.includes(currentHost) && currentHost)
+          ? `<option value="${esc(currentHost)}" selected>${esc(currentHost)} (현재 목록에 없음)</option>`
+          : "";
+        return extra + (state.members || []).map(m =>
+          `<option value="${esc(m.nickname)}" ${m.nickname === currentHost ? "selected" : ""}>${m.isAdmin ? "👑 " : ""}${esc(m.nickname)}</option>`
+        ).join("");
+      })();
 
       openModal(`
         <h3 class="font-black text-lg text-amber-950 mb-4">${isEdit ? "일정 수정" : "새 일정 등록"}</h3>
@@ -1158,6 +1170,16 @@
               `).join("")}
             </div>
           </div>
+
+          ${adminEditHost ? `
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-300/80">
+            <label for="ev-host" class="block text-xs font-bold text-amber-950 mb-1">👑 일정 등록자 (작성자) · 관리자 전용</label>
+            <select id="ev-host" class="input-warm !py-2 text-sm">
+              ${hostOptionsHtml}
+            </select>
+            <p class="text-[11px] text-amber-700 mt-1">${isEdit ? "등록자만 변경되며 기존 참여자 명단은 유지됩니다." : "새 일정 등록 시 선택한 등록자가 기본 참여자로 추가됩니다."}</p>
+          </div>
+          ` : ""}
 
           <div>
             <label class="block text-xs font-bold text-amber-900 mb-1">테마명 / 모임 제목</label>
@@ -1247,6 +1269,10 @@
       });
       document.getElementById("ev-cancel").addEventListener("click", closeModal);
       updatePreview();
+      if (focusHost && adminEditHost) {
+        const hostEl = document.getElementById("ev-host");
+        if (hostEl) hostEl.focus();
+      }
 
       document.getElementById("event-form").addEventListener("submit", (e) => {
         e.preventDefault();
@@ -1254,6 +1280,10 @@
         const dVal = document.getElementById("ev-date").value;
         const edVal = st === "coop" ? (document.getElementById("ev-enddate").value || dVal) : dVal;
         const unl = document.getElementById("ev-unlimited").checked;
+        const hostSelect = document.getElementById("ev-host");
+        const hostVal = (isAdminActive() && hostSelect && hostSelect.value)
+          ? hostSelect.value
+          : (isEdit ? ev.host : session.user);
         const payload = {
           id: isEdit ? ev.id : `ev_${Date.now()}`,
           status: st,
@@ -1266,8 +1296,8 @@
           minParticipants: Number(document.getElementById("ev-min").value || 1),
           maxParticipants: unl ? 0 : Number(document.getElementById("ev-max").value || 4),
           unlimitedParticipants: unl,
-          host: isEdit ? ev.host : session.user,
-          participants: isEdit ? (ev.participants || []) : [session.user],
+          host: hostVal,
+          participants: isEdit ? (ev.participants || []) : [hostVal],
           memo: document.getElementById("ev-memo").value.trim()
         };
 
@@ -1296,7 +1326,7 @@
       openModal(`
         <div class="flex items-start justify-between gap-2 mb-3">
           <div>
-            <div class="flex items-center gap-1.5 mb-1">${statusBadge(ev)}<span class="text-xs font-bold text-amber-700">작성자: ${esc(ev.host)}</span></div>
+            <div class="flex items-center gap-1.5 flex-wrap mb-1">${statusBadge(ev)}<span class="text-xs font-bold text-amber-700">등록자: ${esc(ev.host)}</span>${isAdminActive() ? `<button type="button" id="evd-edit-host" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-950 text-yellow-200 hover:bg-amber-900">등록자 변경</button>` : ""}</div>
             <h3 class="font-black text-xl text-amber-950">${esc(ev.title)}</h3>
           </div>
           <button type="button" id="evd-close" class="text-amber-700 font-bold text-lg px-2">✕</button>
@@ -1372,6 +1402,7 @@
         openEventDetailModal(ev.id);
         refreshAllUI();
       });
+      document.getElementById("evd-edit-host")?.addEventListener("click", () => openEventFormModal(ev, null, true));
       document.getElementById("evd-edit")?.addEventListener("click", () => openEventFormModal(ev));
       document.getElementById("evd-del")?.addEventListener("click", () => {
         state.events = state.events.filter(x => x.id !== ev.id);
@@ -2197,8 +2228,8 @@
                   </div>
                 ` : ""}
               </div>
-              <div class="h-40 rounded-xl overflow-hidden border border-amber-200 bg-yellow-50 flex items-center justify-center">
-                <img id="sf-cover-preview" src="${esc(pendingCover)}" alt="cover preview" class="w-full h-full object-cover" />
+              <div class="min-h-[10rem] rounded-xl overflow-hidden border border-amber-200 bg-yellow-50 flex items-center justify-center">
+                <img id="sf-cover-preview" src="${esc(pendingCover)}" alt="cover preview" class="w-full h-auto max-h-60 object-contain block mx-auto" />
                 <div id="sf-cover-preview-fb" style="display:none;" class="text-xs font-bold text-amber-700">미리보기 없음</div>
               </div>
               <p id="sf-cover-info" class="text-[11px] text-amber-700">갤러리/파일에서 사진을 선택하면 자동 압축 후 실시간 공유됩니다.</p>
@@ -2253,11 +2284,13 @@
         ${editable ? `
           <section class="card p-4 space-y-3 border-rose-200">
             <h3 class="font-black text-base text-rose-800">🧹 데이터 초기화 도구</h3>
-            <p class="text-xs text-amber-800">기존에 남아 있는 테스트 일정이나 게시판 글을 한 번에 비우고 <strong>0개</strong>부터 시작할 수 있습니다. (모임원 명단과 출석 기록은 유지됩니다.)</p>
+            <p class="text-xs text-amber-800">원하는 항목만 골라 한 번에 비우고 <strong>0개</strong>부터 다시 시작할 수 있습니다. (모임원 명단은 유지됩니다.)</p>
             <div class="flex flex-wrap gap-2">
               <button type="button" id="btn-reset-events" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">일정 모두 비우기 (${(state.events || []).length}개)</button>
               <button type="button" id="btn-reset-board" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">게시판 모두 비우기 (${(state.boardPosts || []).length}개)</button>
-              <button type="button" id="btn-reset-both" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">일정·게시판 모두 0개로 초기화</button>
+              <button type="button" id="btn-reset-attendance" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">출석체크 모두 비우기 (${Object.values(state.attendance || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0)}건)</button>
+              <button type="button" id="btn-reset-availability" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">가능일정 모두 비우기 (${Object.keys(state.availability || {}).length}일)</button>
+              <button type="button" id="btn-reset-both" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">일정·게시판·출석·가능일정 모두 비우기</button>
             </div>
           </section>
         ` : ""}
@@ -2397,12 +2430,27 @@
           showToast("게시판 글이 0개로 초기화되었습니다.");
         });
       });
+      document.getElementById("btn-reset-attendance")?.addEventListener("click", () => {
+        confirmClear("출석체크 모두 비우기", "모든 날짜의 출석체크 기록을 삭제하고 0건으로 초기화합니다. 계속할까요?", () => {
+          state.attendance = {};
+          showToast("모든 출석체크 기록이 초기화되었습니다.");
+        });
+      });
+      document.getElementById("btn-reset-availability")?.addEventListener("click", () => {
+        confirmClear("가능일정 모두 비우기", "등록된 모든 가능일정(O/X) 및 일협 가능일정 기록을 삭제합니다. 계속할까요?", () => {
+          state.availability = {};
+          state.coopAvailability = {};
+          showToast("모든 가능일정이 초기화되었습니다.");
+        });
+      });
       document.getElementById("btn-reset-both")?.addEventListener("click", () => {
-        confirmClear("일정·게시판 초기화", "모든 일정과 게시판 글을 삭제하고 0개로 시작합니다. 모임원 명단과 출석 기록은 그대로 유지됩니다.", () => {
+        confirmClear("전체 데이터 초기화", "일정·게시판·출석체크·가능일정을 모두 삭제하고 0개로 시작합니다. 모임원 명단은 그대로 유지됩니다.", () => {
           state.events = [];
           state.coopAvailability = {};
           state.boardPosts = [];
-          showToast("일정과 게시판이 모두 0개로 초기화되었습니다.");
+          state.attendance = {};
+          state.availability = {};
+          showToast("일정·게시판·출석·가능일정이 모두 초기화되었습니다.");
         });
       });
     }
