@@ -244,6 +244,7 @@
           <button type="button" class="tab-btn active" data-tab="home">홈</button>
           <button type="button" class="tab-btn" data-tab="schedule">일정</button>
           <button type="button" class="tab-btn" data-tab="availability">가능일정</button>
+          <button type="button" class="tab-btn" data-tab="reservation">예약일정</button>
           <button type="button" class="tab-btn" data-tab="attendance">출석체크</button>
           <button type="button" class="tab-btn" data-tab="board">게시판</button>
           <button type="button" class="tab-btn hidden" data-tab="members" id="tab-members">모임원</button>
@@ -333,6 +334,7 @@
         },
         members: INITIAL_MEMBERS.map(m => ({ ...m, baseLastParticipatedDate: m.lastParticipatedDate || "" })),
         events: [],
+        reservations: [],
         availability: {},
         coopAvailability: {},
         attendance: {},
@@ -347,8 +349,14 @@
       return {
         version: 15,
         site: { ...base.site, ...(raw.site || {}) },
-        members: Array.isArray(raw.members) ? raw.members : base.members,
+        members: (Array.isArray(raw.members) ? raw.members : base.members).map(m => ({
+          ...m,
+          baseLastParticipatedDate: m.baseLastParticipatedDate !== undefined
+            ? (m.baseLastParticipatedDate || "")
+            : (m.lastParticipatedDate || "")
+        })),
         events: Array.isArray(raw.events) ? raw.events : [],
+        reservations: Array.isArray(raw.reservations) ? raw.reservations : [],
         availability: raw.availability && typeof raw.availability === "object" ? raw.availability : {},
         coopAvailability: raw.coopAvailability && typeof raw.coopAvailability === "object" ? raw.coopAvailability : {},
         attendance: raw.attendance && typeof raw.attendance === "object" ? raw.attendance : {},
@@ -406,6 +414,12 @@
     let availMode = "view"; // view | O | X | clear
     let availSlot = "all"; // all | after12 | after18 | memo
     let availMemo = "";
+
+    // Reservation calendar state
+    let resYear = new Date().getFullYear();
+    let resMonth = new Date().getMonth();
+    let resView = "calendar"; // calendar | list
+    let resFilter = "all"; // all | pending | done | auto | manual
 
     // Attendance calendar state
     let attYear = new Date().getFullYear();
@@ -775,6 +789,303 @@
       }
     }
 
+    function getWeekdayKo(isoDate) {
+      if (!isoDate) return "";
+      const parts = String(isoDate).split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return "";
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      return ["일", "월", "화", "수", "목", "금", "토"][dt.getDay()] || "";
+    }
+
+    function formatDateWithDay(isoDate) {
+      if (!isoDate) return "";
+      const wk = getWeekdayKo(isoDate);
+      return wk ? `${isoDate} (${wk})` : isoDate;
+    }
+
+    function shiftIsoDate(isoDate, deltaDays) {
+      const parts = String(isoDate || "").split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return "";
+      const dt = new Date(parts[0], parts[1] - 1, parts[2] + Number(deltaDays || 0));
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    }
+
+    function shiftIsoMonths(isoDate, deltaMonths) {
+      const parts = String(isoDate || "").split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return "";
+      const [y, m, d] = parts;
+      const totalM = (y * 12 + (m - 1)) + Number(deltaMonths || 0);
+      const ny = Math.floor(totalM / 12);
+      const nm = ((totalM % 12) + 12) % 12;
+      const maxDay = new Date(ny, nm + 1, 0).getDate();
+      const nd = Math.min(d, maxDay);
+      return `${ny}-${String(nm + 1).padStart(2, "0")}-${String(nd).padStart(2, "0")}`;
+    }
+
+    function isValidIsoDate(y, m, d) {
+      const dt = new Date(y, m - 1, d);
+      return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+    }
+
+    function parseReservationOffset(rawText, playDate) {
+      const raw = String(rawText || "").trim();
+      if (!raw) return { ok: true, empty: true, date: "", label: "" };
+      const compact = raw.replace(/\s+/g, "");
+
+      // Absolute ISO / dotted / slashed / Korean date (YYYY-MM-DD or YYYY년 M월 D일)
+      let m = compact.match(/^(\d{4})(?:년|[-./])(\d{1,2})(?:월|[-./])(\d{1,2})일?$/);
+      if (m) {
+        const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+        if (!isValidIsoDate(y, mo, da)) return { ok: false, error: "올바르지 않은 날짜입니다." };
+        return { ok: true, empty: false, date: `${y}-${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`, label: "직접 지정", isAbsolute: true };
+      }
+
+      // Absolute MM/DD or MM월 DD일
+      m = compact.match(/^(\d{1,2})(?:월|[-./])(\d{1,2})일?$/);
+      if (m) {
+        const mo = Number(m[1]), da = Number(m[2]);
+        const refParts = String(playDate || TODAY_ISO).split("-").map(Number);
+        let y = refParts[0] || new Date().getFullYear();
+        const refMmdd = `${String(refParts[1] || 1).padStart(2, "0")}-${String(refParts[2] || 1).padStart(2, "0")}`;
+        const curMmdd = `${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`;
+        if (playDate && curMmdd > refMmdd) y -= 1;
+        if (!isValidIsoDate(y, mo, da)) return { ok: false, error: "올바르지 않은 날짜입니다." };
+        return { ok: true, empty: false, date: `${y}-${String(mo).padStart(2, "0")}-${String(da).padStart(2, "0")}`, label: "직접 지정", isAbsolute: true };
+      }
+
+      if (!playDate) return { ok: false, error: "먼저 모임 날짜를 선택해 주세요." };
+
+      // Named Korean relative offsets
+      const wordDays = {
+        "당일": 0, "오늘": 0, "당일날": 0,
+        "전날": -1, "전일": -1, "하루전": -1, "어제": -1,
+        "이틀전": -2, "사흘전": -3, "나흘전": -4, "닷새전": -5, "엿새전": -6,
+        "일주일전": -7, "일주전": -7, "1주전": -7
+      };
+      if (Object.prototype.hasOwnProperty.call(wordDays, compact)) {
+        const dd = wordDays[compact];
+        return {
+          ok: true,
+          empty: false,
+          date: shiftIsoDate(playDate, dd),
+          label: dd === 0 ? "당일" : `${Math.abs(dd)}일전`
+        };
+      }
+      if (compact === "한달전" || compact === "한달") {
+        return { ok: true, empty: false, date: shiftIsoMonths(playDate, -1), label: "1달전" };
+      }
+
+      // Numeric months: 1달전, 2개월 전
+      m = compact.match(/^(\d+)(달|개월)(전|후)?$/);
+      if (m) {
+        const n = Number(m[1]);
+        const dir = m[3] === "후" ? 1 : -1;
+        return {
+          ok: true,
+          empty: false,
+          date: shiftIsoMonths(playDate, dir * n),
+          label: n === 0 ? "당일" : `${n}달${dir > 0 ? "후" : "전"}`
+        };
+      }
+
+      // Numeric weeks: 2주전, 1주일전
+      m = compact.match(/^(\d+)주일?(전|후)?$/);
+      if (m) {
+        const n = Number(m[1]);
+        const dir = m[2] === "후" ? 1 : -1;
+        return {
+          ok: true,
+          empty: false,
+          date: shiftIsoDate(playDate, dir * n * 7),
+          label: n === 0 ? "당일" : `${n}주${dir > 0 ? "후" : "전"}`
+        };
+      }
+
+      // Numeric days: 7, 7일, 7일전, 7일 전, 3일후, D-7
+      m = compact.match(/^d-?(\d+)$/i);
+      if (m) {
+        const n = Number(m[1]);
+        return { ok: true, empty: false, date: shiftIsoDate(playDate, -n), label: n === 0 ? "당일" : `${n}일전` };
+      }
+      m = compact.match(/^(\d+)(?:일|d|days?)?(전|후)?$/i);
+      if (m) {
+        const n = Number(m[1]);
+        const dir = m[2] === "후" ? 1 : -1;
+        return {
+          ok: true,
+          empty: false,
+          date: shiftIsoDate(playDate, dir * n),
+          label: n === 0 ? "당일" : `${n}일${dir > 0 ? "후" : "전"}`
+        };
+      }
+
+      return { ok: false, error: "날짜 기준을 인식하지 못했습니다. 예: 7일전, 1주전, 1달전, 당일, 2026-12-19" };
+    }
+
+    function parseReservationTime(rawText) {
+      const raw = String(rawText || "").trim();
+      if (!raw) return { ok: true, empty: true, time: "", dayShift: 0, label: "" };
+      const compact = raw.replace(/\s+/g, "").toLowerCase();
+
+      if (["미정", "시간미정", "tbd"].includes(compact)) {
+        return { ok: true, empty: true, time: "", dayShift: 0, label: "시간 미정" };
+      }
+      if (["자정", "밤12시", "오전12시", "새벽12시", "0시", "00시", "00:00", "0:00"].includes(compact)) {
+        return { ok: true, empty: false, time: "00:00", dayShift: 0, label: "자정" };
+      }
+      if (["24시", "24:00"].includes(compact)) {
+        return { ok: true, empty: false, time: "00:00", dayShift: 1, label: "24:00(다음날 00:00)" };
+      }
+      if (["정오", "낮12시", "오후12시", "12시", "12:00"].includes(compact)) {
+        return { ok: true, empty: false, time: "12:00", dayShift: 0, label: "정오" };
+      }
+
+      const m = compact.match(/^(오전|오후|아침|새벽|낮|저녁|밤|am|pm)?(\d{1,2})(?::(\d{1,2})|시(?:(\d{1,2}|반)분?)?)?(am|pm)?$/i);
+      if (m) {
+        const prefix = (m[1] || "").toLowerCase();
+        const suffix = (m[5] || "").toLowerCase();
+        const marker = prefix || suffix;
+        let h = Number(m[2]);
+        const minRaw = m[3] !== undefined ? m[3] : (m[4] !== undefined ? m[4] : "0");
+        const min = minRaw === "반" ? 30 : Number(minRaw);
+
+        if (isNaN(h) || isNaN(min) || min < 0 || min > 59) {
+          return { ok: false, error: "시간 형식을 인식하지 못했습니다. 예: 자정, 정오, 오후 2시, 14:30" };
+        }
+        if (["오후", "저녁", "pm"].includes(marker)) {
+          if (h < 12) h += 12;
+        } else if (marker === "밤") {
+          if (h === 12) h = 0;
+          else if (h < 12) h += 12;
+        } else if (marker === "낮") {
+          if (h >= 1 && h <= 6) h += 12;
+        } else if (["오전", "아침", "새벽", "am"].includes(marker)) {
+          if (h === 12) h = 0;
+        }
+        if (h === 24 && min === 0) {
+          return { ok: true, empty: false, time: "00:00", dayShift: 1, label: "24:00(다음날 00:00)" };
+        }
+        if (h < 0 || h > 23) {
+          return { ok: false, error: "시간은 0시~24시 범위로 입력해 주세요." };
+        }
+        const hhmm = `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+        return { ok: true, empty: false, time: hhmm, dayShift: 0, label: hhmm };
+      }
+
+      return { ok: false, error: "시간 형식을 인식하지 못했습니다. 예: 자정, 정오, 오후 2시, 14:30" };
+    }
+
+    function computeEventReservation(playDate, offsetText, timeText) {
+      const offRaw = String(offsetText || "").trim();
+      const timeRaw = String(timeText || "").trim();
+      if (!offRaw && !timeRaw) return { ok: true, empty: true };
+      if (!offRaw && timeRaw) return { ok: false, error: "날짜 기준(예: 7일전)도 함께 입력해 주세요." };
+
+      const off = parseReservationOffset(offRaw, playDate);
+      if (!off.ok) return { ok: false, error: off.error };
+      const tm = parseReservationTime(timeRaw);
+      if (!tm.ok) return { ok: false, error: tm.error };
+
+      const finalDate = tm.dayShift ? shiftIsoDate(off.date, tm.dayShift) : off.date;
+      const ruleParts = [off.label, timeRaw ? (tm.label || timeRaw) : ""].filter(Boolean);
+      return {
+        ok: true,
+        empty: false,
+        date: finalDate,
+        time: tm.time || "",
+        offsetLabel: off.label,
+        timeLabel: tm.label || "",
+        displayRule: ruleParts.join(" ")
+      };
+    }
+
+    function formatResRuleBadge(ev) {
+      const parts = [];
+      if (ev?.reservationOffsetText) parts.push(ev.reservationOffsetText.trim());
+      if (ev?.reservationTimeText) parts.push(ev.reservationTimeText.trim());
+      return parts.join(" ") || "일정 연동";
+    }
+
+    function getAllReservations() {
+      const items = [];
+      (state.events || []).forEach(ev => {
+        if (!ev || ev.status === "coop") return;
+        const hasRule = !!String(ev.reservationOffsetText || "").trim();
+        const hasSavedDate = !!String(ev.reservationDate || "").trim();
+        if (!hasRule && !hasSavedDate) return;
+
+        let rDate = ev.reservationDate || "";
+        let rTime = ev.reservationTime || "";
+        let ruleText = formatResRuleBadge(ev);
+        if (hasRule) {
+          const calc = computeEventReservation(ev.date, ev.reservationOffsetText, ev.reservationTimeText);
+          if (calc.ok && !calc.empty) {
+            rDate = calc.date;
+            rTime = calc.time;
+            ruleText = `${ev.reservationOffsetText.trim()}${ev.reservationTimeText ? ` ${ev.reservationTimeText.trim()}` : ""}`;
+          }
+        }
+        if (!rDate) return;
+
+        items.push({
+          id: `auto_${ev.id}`,
+          source: "event",
+          eventId: ev.id,
+          title: ev.title || "",
+          region: ev.region || "",
+          store: ev.store || "",
+          date: rDate,
+          time: rTime,
+          playDate: ev.date || "",
+          playTime: formatEventTimeShort(ev),
+          ruleText,
+          done: !!ev.reservationDone,
+          host: ev.host || "",
+          memo: ev.memo || "",
+          url: "",
+          eventStatus: ev.status || "recruiting"
+        });
+      });
+
+      (state.reservations || []).forEach(r => {
+        if (!r || !r.date) return;
+        items.push({
+          id: r.id,
+          source: "manual",
+          eventId: "",
+          title: r.title || "",
+          region: r.region || "",
+          store: r.store || "",
+          date: r.date,
+          time: r.time || "",
+          playDate: r.playDate || "",
+          playTime: r.playTime || "",
+          ruleText: r.ruleText || "직접 등록",
+          done: !!r.done,
+          host: r.host || "",
+          memo: r.memo || "",
+          url: r.url || "",
+          eventStatus: ""
+        });
+      });
+
+      return items.sort((a, b) => {
+        const dc = (a.date || "").localeCompare(b.date || "");
+        if (dc !== 0) return dc;
+        const ta = a.time || "99:99";
+        const tb = b.time || "99:99";
+        const tc = ta.localeCompare(tb);
+        if (tc !== 0) return tc;
+        return (a.title || "").localeCompare(b.title || "");
+      });
+    }
+
+    function isSafeHttpUrl(url) {
+      if (!url) return false;
+      const u = String(url).trim().toLowerCase();
+      return u.startsWith("https://") || u.startsWith("http://");
+    }
+
     function getDaysInMonth(y, m) {
       return new Date(y, m + 1, 0).getDate();
     }
@@ -926,6 +1237,7 @@
       if (activeTab === "home") renderHome(main);
       else if (activeTab === "schedule") renderSchedule(main);
       else if (activeTab === "availability") renderAvailability(main);
+      else if (activeTab === "reservation") renderReservation(main);
       else if (activeTab === "attendance") renderAttendance(main);
       else if (activeTab === "board") renderBoard(main);
       else if (activeTab === "members") renderMembers(main);
@@ -972,7 +1284,7 @@
         <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <button id="home-kpi-recruiting" type="button" class="card p-4 text-left hover:border-yellow-400 transition">
             <div class="text-xs font-bold text-amber-700">이번 달 모집중 →</div>
-            <div class="text-2xl font-black text-emerald-700 mt-1">${totalRec}건</div>
+            <div class="text-2xl font-black text-amber-600 mt-1">${totalRec}건</div>
             <div class="text-[11px] text-amber-700 mt-0.5">일반 ${recNormal} · 일협 ${recCoop}</div>
           </button>
           <button id="home-kpi-att" type="button" class="card p-4 text-left hover:border-yellow-400 transition">
@@ -1130,8 +1442,8 @@
 
     function statusBadge(ev) {
       if (ev.status === "coop") return `<span class="badge bg-violet-100 text-violet-800 border border-violet-200">일협</span>`;
-      if (ev.status === "closed") return `<span class="badge bg-slate-200 text-slate-700">모집 완료</span>`;
-      return `<span class="badge bg-emerald-100 text-emerald-800 border border-emerald-200">모집중</span>`;
+      if (ev.status === "closed") return `<span class="badge bg-slate-200 text-slate-700 border border-slate-300">모집 완료</span>`;
+      return `<span class="badge bg-yellow-200 text-amber-950 border border-yellow-400">모집중</span>`;
     }
 
     function getFilteredEvents() {
@@ -1166,7 +1478,7 @@
             <div class="text-[11px] font-bold ${ds === TODAY_ISO ? "text-amber-950" : "text-amber-800"}">${d}</div>
             <div class="mt-1 space-y-1">
               ${dayEvs.slice(0, 3).map(ev => {
-                const bg = ev.status === "coop" ? "bg-violet-100 text-violet-900" : ev.status === "closed" ? "bg-slate-200 text-slate-700" : "bg-emerald-100 text-emerald-900";
+                const bg = ev.status === "coop" ? "bg-violet-100 text-violet-900" : ev.status === "closed" ? "bg-slate-200 text-slate-700" : "bg-yellow-200 text-amber-950";
                 return `<div class="text-[10px] font-bold px-1.5 py-0.5 rounded truncate ${bg}" data-ev-pill="${esc(ev.id)}">${esc(ev.title)}</div>`;
               }).join("")}
               ${dayEvs.length > 3 ? `<div class="text-[10px] text-amber-700 font-bold">+${dayEvs.length - 3}</div>` : ""}
@@ -1394,6 +1706,31 @@
             최대 인원 제한 없음 (무제한)
           </label>
 
+          <div id="ev-res-section" class="${status === "coop" ? "hidden" : ""} p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <label class="block text-xs font-bold text-sky-950">🎫 예약일정 자동 계산 (선택)</label>
+              <span class="text-[11px] text-sky-700">입력하면 예약일정 메뉴에 자동 반영됩니다</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="ev-res-offset" class="block text-[11px] font-bold text-sky-900 mb-1">언제 전 (예약일 기준)</label>
+                <input id="ev-res-offset" type="text" class="input-warm !py-2 text-sm" value="${esc(ev?.reservationOffsetText || "")}" placeholder="예: 7일전, 1주전, 1달전" />
+              </div>
+              <div>
+                <label for="ev-res-time" class="block text-[11px] font-bold text-sky-900 mb-1">예약 오픈 시간</label>
+                <input id="ev-res-time" type="text" class="input-warm !py-2 text-sm" value="${esc(ev?.reservationTimeText || "")}" placeholder="예: 자정, 정오, 오후 2시" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              <button type="button" data-res-preset="7일전|자정" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white border border-sky-200 text-sky-800 hover:bg-sky-100">7일전 자정</button>
+              <button type="button" data-res-preset="6일전|자정" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white border border-sky-200 text-sky-800 hover:bg-sky-100">6일전 자정</button>
+              <button type="button" data-res-preset="14일전|자정" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white border border-sky-200 text-sky-800 hover:bg-sky-100">14일전 자정</button>
+              <button type="button" data-res-preset="7일전|정오" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white border border-sky-200 text-sky-800 hover:bg-sky-100">7일전 정오</button>
+              <button type="button" data-res-preset="|" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100">비우기</button>
+            </div>
+            <div id="ev-res-preview" class="text-xs font-bold text-sky-900 bg-white/90 border border-sky-200 rounded-xl px-3 py-2"></div>
+          </div>
+
           <div>
             <label class="block text-xs font-bold text-amber-900 mb-1">메모</label>
             <textarea id="ev-memo" rows="2" class="input-warm" placeholder="추가 안내사항">${esc(ev?.memo || "")}</textarea>
@@ -1414,7 +1751,9 @@
         document.getElementById("ev-date-label").textContent = st === "coop" ? "시작일" : "날짜";
         document.getElementById("ev-enddate-wrap").classList.toggle("hidden", st !== "coop");
         document.getElementById("ev-time-section").classList.toggle("hidden", st === "coop");
+        document.getElementById("ev-res-section")?.classList.toggle("hidden", st === "coop");
         updatePreview();
+        updateResPreview();
       };
 
       const getStartTimeFromForm = () => {
@@ -1446,11 +1785,46 @@
         document.getElementById("ev-start-min").disabled = e.target.checked;
         updatePreview();
       });
+      const updateResPreview = () => {
+        const box = document.getElementById("ev-res-preview");
+        if (!box) return;
+        const dVal = document.getElementById("ev-date")?.value || "";
+        const offVal = document.getElementById("ev-res-offset")?.value || "";
+        const tmVal = document.getElementById("ev-res-time")?.value || "";
+        const res = computeEventReservation(dVal, offVal, tmVal);
+        if (!res.ok) {
+          box.className = "text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2";
+          box.textContent = `⚠️ ${res.error}`;
+          return;
+        }
+        if (res.empty) {
+          box.className = "text-[11px] font-bold text-sky-800/80 bg-white/80 border border-sky-200/80 rounded-xl px-3 py-2";
+          box.textContent = "두 칸을 입력하면 예약 오픈일이 자동 계산되어 예약일정 메뉴에 등록됩니다.";
+          return;
+        }
+        const pastNote = res.date < TODAY_ISO ? " · (이미 지난 날짜)" : (res.date === TODAY_ISO ? " · 오늘!" : "");
+        box.className = "text-xs font-bold text-sky-900 bg-white border border-sky-300 rounded-xl px-3 py-2";
+        box.textContent = `🎫 예약 오픈: ${formatDateWithDay(res.date)} ${res.time || "시간 미정"} (${res.displayRule})${pastNote}`;
+      };
+
+      document.getElementById("ev-date")?.addEventListener("change", updateResPreview);
+      document.getElementById("ev-res-offset")?.addEventListener("input", updateResPreview);
+      document.getElementById("ev-res-time")?.addEventListener("input", updateResPreview);
+      document.querySelectorAll("[data-res-preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const [pOff, pTime] = btn.dataset.resPreset.split("|");
+          document.getElementById("ev-res-offset").value = pOff || "";
+          document.getElementById("ev-res-time").value = pTime || "";
+          updateResPreview();
+        });
+      });
+
       document.getElementById("ev-unlimited").addEventListener("change", (e) => {
         document.getElementById("ev-max").disabled = e.target.checked;
       });
       document.getElementById("ev-cancel").addEventListener("click", closeModal);
       updatePreview();
+      updateResPreview();
       if (focusHost && adminEditHost) {
         const hostEl = document.getElementById("ev-host");
         if (hostEl) hostEl.focus();
@@ -1469,6 +1843,14 @@
         const hostVal = (isAdminActive() && hostSelect && hostSelect.value)
           ? hostSelect.value
           : baseHost;
+        const resOffRaw = st === "coop" ? "" : (document.getElementById("ev-res-offset")?.value.trim() || "");
+        const resTimeRaw = st === "coop" ? "" : (document.getElementById("ev-res-time")?.value.trim() || "");
+        const resCalc = st === "coop" ? { ok: true, empty: true } : computeEventReservation(dVal, resOffRaw, resTimeRaw);
+        if (!resCalc.ok) {
+          showToast(resCalc.error);
+          document.getElementById("ev-res-offset")?.focus();
+          return;
+        }
         const liveParticipants = (liveEv && Array.isArray(liveEv.participants))
           ? [...liveEv.participants]
           : (isEdit && Array.isArray(ev.participants) ? [...ev.participants] : [hostVal]);
@@ -1486,6 +1868,11 @@
           minParticipants: Number(document.getElementById("ev-min").value || 1),
           maxParticipants: unl ? 0 : Number(document.getElementById("ev-max").value || 3),
           unlimitedParticipants: unl,
+          reservationOffsetText: resCalc.empty ? "" : resOffRaw,
+          reservationTimeText: resCalc.empty ? "" : resTimeRaw,
+          reservationDate: resCalc.empty ? "" : resCalc.date,
+          reservationTime: resCalc.empty ? "" : (resCalc.time || ""),
+          reservationDone: (isEdit && !resCalc.empty) ? !!(liveEv ? liveEv.reservationDone : ev.reservationDone) : false,
           host: hostVal,
           participants: liveParticipants,
           memo: document.getElementById("ev-memo").value.trim()
@@ -1540,7 +1927,8 @@
         }
         closeModal();
         refreshAllUI();
-        showToast(isEdit ? "일정이 수정되었습니다." : "새 일정이 등록되었습니다.");
+        const resNote = (!resCalc.empty && resCalc.date) ? ` (예약일정 ${resCalc.date} ${resCalc.time || "시간 미정"} 반영)` : "";
+        showToast((isEdit ? "일정이 수정되었습니다." : "새 일정이 등록되었습니다.") + resNote);
       });
     }
 
@@ -1569,6 +1957,13 @@
           <div><strong>날짜:</strong> ${ev.status === "coop" ? `${ev.date} ~ ${ev.endDate}` : `${ev.date}`}</div>
           ${ev.status !== "coop" ? `<div><strong>시간:</strong> ${detailTimeTbd ? `시작시간 미정${Number(ev.durationMinutes) > 0 ? ` (${ev.durationMinutes}분)` : ""}` : `${esc(startTime24 || "-")} ~ ${esc(endTime || "-")} (${ev.durationMinutes || 0}분)`}</div>` : ""}
           <div><strong>인원:</strong> ${esc(formatCapacity(ev))}</div>
+          ${(ev.status !== "coop" && (ev.reservationDate || ev.reservationOffsetText)) ? (() => {
+            const rc = ev.reservationOffsetText ? computeEventReservation(ev.date, ev.reservationOffsetText, ev.reservationTimeText) : { ok: true, empty: false, date: ev.reservationDate, time: ev.reservationTime, displayRule: "" };
+            const rDate = rc.ok && !rc.empty ? rc.date : (ev.reservationDate || "");
+            const rTime = rc.ok && !rc.empty ? (rc.time || "") : (ev.reservationTime || "");
+            const rule = formatResRuleBadge(ev);
+            return `<div class="flex items-center gap-1.5 flex-wrap"><strong>예약 오픈:</strong> <span class="font-bold text-sky-900">${esc(formatDateWithDay(rDate))} ${esc(rTime || "시간 미정")}</span> <span class="text-xs text-sky-700">(${esc(rule)})</span> <span class="badge ${ev.reservationDone ? "bg-teal-100 text-teal-800 border border-teal-200" : "bg-sky-100 text-sky-800 border border-sky-200"}">${ev.reservationDone ? "예약 완료" : "오픈 대기"}</span> <button type="button" id="evd-go-res" class="text-[11px] font-bold text-sky-800 underline">예약 달력 →</button></div>`;
+          })() : ""}
           ${ev.memo ? `<div><strong>메모:</strong> ${esc(ev.memo)}</div>` : ""}
         </div>
 
@@ -1596,7 +1991,7 @@
               </div>
               ${(state.members || []).every(m => participants.includes(m.nickname))
                 ? `<div class="text-[11px] text-amber-700">모든 모임원이 이미 참여 중입니다.</div>`
-                : `<div class="text-[11px] text-amber-700">추가하면 바로 저장되고 마지막 참여일도 함께 업데이트됩니다.</div>`}
+                : `<div class="text-[11px] text-amber-700">추가하면 바로 저장되며 기준일보다 이후 일정이면 마지막 참여일이 반영됩니다. (취소 시 복원)</div>`}
             </div>
           ` : ""}
         </div>
@@ -1621,6 +2016,17 @@
       openDetailEventSig = JSON.stringify(ev);
 
       document.getElementById("evd-close")?.addEventListener("click", closeModal);
+      document.getElementById("evd-go-res")?.addEventListener("click", () => {
+        const liveEv = getLiveEvent();
+        const targetDate = liveEv?.reservationDate || "";
+        if (targetDate) {
+          const [ry, rm] = targetDate.split("-").map(Number);
+          if (ry && rm) { resYear = ry; resMonth = rm - 1; }
+        }
+        closeModal();
+        activeTab = "reservation";
+        refreshAllUI();
+      });
       document.getElementById("evd-join")?.addEventListener("click", () => {
         const liveEv = getLiveEvent();
         if (!liveEv) { closeModal(); showToast("삭제된 일정입니다."); return; }
@@ -1933,7 +2339,7 @@
           <div class="flex items-center justify-between gap-2 flex-wrap mb-1.5">
             <span class="text-xs font-black text-amber-900">📅 이날의 모임 일정 (${dayEvents.length}건)</span>
             <div class="flex items-center gap-1">
-              ${dayEvents.filter(e => e.status === "recruiting").length ? `<span class="badge bg-emerald-100 text-emerald-800">모집 ${dayEvents.filter(e => e.status === "recruiting").length}</span>` : ""}
+              ${dayEvents.filter(e => e.status === "recruiting").length ? `<span class="badge bg-yellow-200 text-amber-950 border border-yellow-400">모집 ${dayEvents.filter(e => e.status === "recruiting").length}</span>` : ""}
               ${dayEvents.filter(e => e.status === "closed").length ? `<span class="badge bg-slate-200 text-slate-700">마감 ${dayEvents.filter(e => e.status === "closed").length}</span>` : ""}
               ${dayEvents.filter(e => e.status === "coop").length ? `<span class="badge bg-violet-100 text-violet-800">일협 ${dayEvents.filter(e => e.status === "coop").length}</span>` : ""}
             </div>
@@ -2056,7 +2462,7 @@
             <div class="flex items-center justify-between gap-0.5">
               <span class="text-[11px] font-bold text-amber-900">${d}</span>
               <div class="flex items-center gap-0.5 flex-wrap justify-end">
-                ${recCnt ? `<span class="text-[9px] font-bold px-1 rounded bg-emerald-100 text-emerald-800">모집${recCnt}</span>` : ""}
+                ${recCnt ? `<span class="text-[9px] font-bold px-1 rounded bg-yellow-200 text-amber-950">모집${recCnt}</span>` : ""}
                 ${closedCnt ? `<span class="text-[9px] font-bold px-1 rounded bg-slate-200 text-slate-700">마감${closedCnt}</span>` : ""}
                 ${coopCnt ? `<span class="text-[9px] font-bold px-1 rounded bg-violet-100 text-violet-800">일협${coopCnt}</span>` : ""}
                 ${oList.length ? `<span class="text-[10px] font-bold text-emerald-700">O${oList.length}</span>` : ""}
@@ -2157,6 +2563,346 @@
           commitState();
           renderAvailability(main);
         });
+      });
+    }
+
+    function resStatusBadge(item) {
+      if (item.done) return `<span class="badge bg-teal-100 text-teal-800 border border-teal-200">예약 완료</span>`;
+      if (item.date === TODAY_ISO) return `<span class="badge bg-rose-100 text-rose-700 border border-rose-200">오늘 오픈</span>`;
+      return `<span class="badge bg-sky-100 text-sky-800 border border-sky-200">오픈 대기</span>`;
+    }
+
+    function getFilteredReservations() {
+      return getAllReservations().filter(item => {
+        if (resFilter === "all") return true;
+        if (resFilter === "pending") return !item.done;
+        if (resFilter === "done") return item.done;
+        if (resFilter === "auto") return item.source === "event";
+        if (resFilter === "manual") return item.source === "manual";
+        return true;
+      });
+    }
+
+    function renderReservation(main) {
+      const allItems = getAllReservations();
+      const filtered = getFilteredReservations();
+      const upcoming = allItems.filter(r => !r.done && r.date >= TODAY_ISO).slice(0, 8);
+
+      const firstDay = new Date(resYear, resMonth, 1).getDay();
+      const daysCount = getDaysInMonth(resYear, resMonth);
+      let resCells = "";
+      for (let i = 0; i < firstDay; i++) resCells += `<div class="cal-cell other-month"></div>`;
+      for (let d = 1; d <= daysCount; d++) {
+        const ds = dateStr(resYear, resMonth, d);
+        const dayItems = filtered.filter(r => r.date === ds);
+        resCells += `
+          <div class="cal-cell ${ds === TODAY_ISO ? "today" : ""}" data-res-day="${ds}">
+            <div class="flex items-center justify-between gap-0.5">
+              <span class="text-[11px] font-bold ${ds === TODAY_ISO ? "text-amber-950" : "text-amber-800"}">${d}</span>
+              ${dayItems.length ? `<span class="text-[9px] font-bold px-1 rounded ${dayItems.some(x => !x.done) ? "bg-sky-200 text-sky-950" : "bg-teal-100 text-teal-800"}">${dayItems.length}</span>` : ""}
+            </div>
+            <div class="mt-1 space-y-1">
+              ${dayItems.slice(0, 3).map(item => {
+                const bg = item.done
+                  ? "bg-teal-100 text-teal-900 line-through opacity-80"
+                  : (ds === TODAY_ISO ? "bg-rose-100 text-rose-900" : "bg-sky-100 text-sky-950");
+                const tLabel = item.time ? `${item.time} ` : "";
+                return `<div class="text-[10px] font-bold px-1.5 py-0.5 rounded truncate ${bg}" data-res-pill="${esc(item.id)}" title="${esc(item.title)}">${esc(tLabel + item.title)}</div>`;
+              }).join("")}
+              ${dayItems.length > 3 ? `<div class="text-[10px] text-amber-700 font-bold">+${dayItems.length - 3}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      main.innerHTML = `
+        <section class="card p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="res-prev" type="button" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 font-bold">◀</button>
+              <h2 class="font-black text-lg text-amber-950">${resYear}년 ${resMonth + 1}월 예약일정</h2>
+              <button id="res-next" type="button" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 font-bold">▶</button>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button id="res-today" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-50 border border-amber-200 text-amber-900">이번 달</button>
+              <button id="res-view-cal" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold ${resView === "calendar" ? "bg-yellow-400 text-amber-950" : "bg-amber-50 text-amber-800"}">달력</button>
+              <button id="res-view-list" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold ${resView === "list" ? "bg-yellow-400 text-amber-950" : "bg-amber-50 text-amber-800"}">목록</button>
+              <button id="res-btn-new" type="button" class="btn-primary px-3 py-1.5 text-xs">+ 예약일정 추가</button>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-amber-700">모집 일정 등록 시 <strong>예약일정(예: 7일전 · 자정)</strong>을 적으면 이 달력에 자동으로 업데이트됩니다. 날짜를 눌러 직접 추가할 수도 있어요.</p>
+
+          <div class="flex flex-wrap gap-1.5">
+            ${[
+              ["all", "전체"],
+              ["pending", "오픈 대기"],
+              ["done", "예약 완료"],
+              ["auto", "일정 연동"],
+              ["manual", "직접 등록"]
+            ].map(([k, lbl]) => `
+              <button type="button" data-res-filter="${k}" class="px-3 py-1 rounded-full text-xs font-bold ${resFilter === k ? "bg-amber-950 text-yellow-200" : "bg-amber-50 text-amber-800 border border-amber-200"}">${lbl}</button>
+            `).join("")}
+          </div>
+
+          ${resView === "calendar" ? `
+            <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-amber-800 pt-1">
+              <div class="text-rose-600">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-600">토</div>
+            </div>
+            <div class="grid grid-cols-7 gap-1">${resCells}</div>
+          ` : `
+            <div class="space-y-2 pt-1">
+              ${filtered.length === 0 ? `<p class="text-sm text-amber-700 text-center py-6">조건에 맞는 예약일정이 없습니다.</p>` : filtered.map(item => `
+                <div class="p-3 rounded-xl bg-sky-50/60 border border-sky-200 flex items-center justify-between gap-2 cursor-pointer hover:bg-sky-50" data-res-pill="${esc(item.id)}">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      ${resStatusBadge(item)}
+                      <span class="badge ${item.source === "event" ? "bg-yellow-100 text-amber-900 border border-yellow-300" : "bg-white text-slate-700 border border-slate-200"}">${item.source === "event" ? "일정 연동" : "직접 등록"}</span>
+                      <span class="font-bold text-sm text-amber-950 ${item.done ? "line-through opacity-75" : ""}">${esc(item.title)}</span>
+                    </div>
+                    <div class="text-xs text-sky-900 mt-1 font-bold">🎫 ${esc(formatDateWithDay(item.date))} ${esc(item.time || "시간 미정")} <span class="font-normal text-amber-700">(${esc(item.ruleText)})</span></div>
+                    <div class="text-[11px] text-amber-700 mt-0.5">${esc(formatLocation(item))}${item.playDate ? ` · 플레이: ${esc(item.playDate)}${item.playTime ? ` ${esc(item.playTime)}` : ""}` : ""}</div>
+                  </div>
+                  <div class="text-xs font-bold text-sky-800 whitespace-nowrap">상세 →</div>
+                </div>
+              `).join("")}
+            </div>
+          `}
+        </section>
+
+        <section class="card p-4">
+          <h3 class="font-black text-base text-amber-950 mb-3">⏰ 다가오는 예약 오픈</h3>
+          ${upcoming.length === 0 ? `<p class="text-sm text-amber-700">앞으로 예정된 오픈 대기 예약일정이 없습니다.</p>` : `
+            <div class="space-y-2">
+              ${upcoming.map(item => `
+                <div class="flex items-center justify-between gap-2 p-3 rounded-xl ${item.date === TODAY_ISO ? "bg-rose-50/70 border border-rose-200" : "bg-sky-50/60 border border-sky-200"} cursor-pointer hover:bg-yellow-50" data-res-pill="${esc(item.id)}">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      ${resStatusBadge(item)}
+                      <span class="font-bold text-sm text-amber-950 truncate">${esc(item.title)}</span>
+                    </div>
+                    <div class="text-xs text-amber-800 mt-1">🎫 ${esc(formatDateWithDay(item.date))} ${esc(item.time || "시간 미정")} · ${esc(formatLocation(item))}</div>
+                  </div>
+                  <div class="text-[11px] font-bold text-sky-800 whitespace-nowrap">${esc(item.ruleText)}</div>
+                </div>
+              `).join("")}
+            </div>
+          `}
+        </section>
+      `;
+
+      document.getElementById("res-prev")?.addEventListener("click", () => { resMonth--; if (resMonth < 0) { resMonth = 11; resYear--; } renderReservation(main); });
+      document.getElementById("res-next")?.addEventListener("click", () => { resMonth++; if (resMonth > 11) { resMonth = 0; resYear++; } renderReservation(main); });
+      document.getElementById("res-today")?.addEventListener("click", () => { const n = new Date(); resYear = n.getFullYear(); resMonth = n.getMonth(); renderReservation(main); });
+      document.getElementById("res-view-cal")?.addEventListener("click", () => { resView = "calendar"; renderReservation(main); });
+      document.getElementById("res-view-list")?.addEventListener("click", () => { resView = "list"; renderReservation(main); });
+      document.getElementById("res-btn-new")?.addEventListener("click", () => openReservationFormModal(null));
+      main.querySelectorAll("[data-res-filter]").forEach(btn => {
+        btn.addEventListener("click", () => { resFilter = btn.dataset.resFilter; renderReservation(main); });
+      });
+      main.querySelectorAll("[data-res-pill]").forEach(el => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openReservationDetailModal(el.dataset.resPill);
+        });
+      });
+      main.querySelectorAll("[data-res-day]").forEach(el => {
+        el.addEventListener("click", () => openReservationFormModal(null, el.dataset.resDay));
+      });
+    }
+
+    function openReservationDetailModal(resId) {
+      const item = getAllReservations().find(x => x.id === resId);
+      if (!item) return;
+      const canManage = isAdminActive() || item.host === session.user;
+
+      openModal(`
+        <div class="flex items-start justify-between gap-2 mb-3">
+          <div>
+            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+              ${resStatusBadge(item)}
+              <span class="badge ${item.source === "event" ? "bg-yellow-100 text-amber-900 border border-yellow-300" : "bg-slate-100 text-slate-700 border border-slate-200"}">${item.source === "event" ? "모집 일정 자동 연동" : "직접 등록"}</span>
+              ${item.host ? `<span class="text-xs font-bold text-amber-700">등록자: ${esc(item.host)}</span>` : ""}
+            </div>
+            <h3 class="font-black text-xl text-amber-950">${esc(item.title)}</h3>
+          </div>
+          <button type="button" id="resd-close" class="text-amber-700 font-bold text-lg px-2">✕</button>
+        </div>
+
+        <div class="space-y-1.5 text-sm text-amber-900 bg-sky-50/70 p-3 rounded-xl border border-sky-200 mb-4">
+          <div><strong>예약 오픈:</strong> <span class="font-black text-sky-950">${esc(formatDateWithDay(item.date))} ${esc(item.time || "시간 미정")}</span></div>
+          <div><strong>계산 기준:</strong> ${esc(item.ruleText)}</div>
+          <div><strong>지역 / 매장:</strong> ${esc(formatLocation(item))}</div>
+          ${item.playDate ? `<div><strong>실제 플레이:</strong> ${esc(formatDateWithDay(item.playDate))}${item.playTime ? ` ${esc(item.playTime)}` : ""}</div>` : ""}
+          ${isSafeHttpUrl(item.url) ? `<div><strong>예약 링크:</strong> <a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" class="text-sky-700 font-bold underline break-all">예약 페이지 열기 ↗</a></div>` : ""}
+          ${item.memo ? `<div><strong>메모:</strong> ${esc(item.memo)}</div>` : ""}
+        </div>
+
+        <div class="flex flex-wrap gap-2 justify-between items-center pt-2 border-t border-amber-200">
+          <div class="flex gap-2 flex-wrap">
+            ${canManage ? `<button type="button" id="resd-toggle-done" class="px-3.5 py-2 rounded-xl text-xs font-bold ${item.done ? "bg-sky-100 text-sky-900" : "bg-teal-600 text-white"}">${item.done ? "오픈 대기로 되돌리기" : "✅ 예약 완료 표시"}</button>` : ""}
+            ${item.source === "event" ? `<button type="button" id="resd-open-ev" class="btn-primary px-3.5 py-2 text-xs">모집 일정 보기 →</button>` : ""}
+          </div>
+          ${canManage ? `
+            <div class="flex gap-1.5">
+              ${item.source === "manual"
+                ? `<button type="button" id="resd-edit" class="px-3 py-2 rounded-xl bg-amber-200 text-amber-950 text-xs font-bold">수정</button>
+                   <button type="button" id="resd-del" class="px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">삭제</button>`
+                : `<button type="button" id="resd-edit-ev" class="px-3 py-2 rounded-xl bg-amber-200 text-amber-950 text-xs font-bold">일정에서 수정</button>`}
+            </div>
+          ` : ""}
+        </div>
+      `);
+
+      document.getElementById("resd-close")?.addEventListener("click", closeModal);
+      document.getElementById("resd-open-ev")?.addEventListener("click", () => {
+        openEventDetailModal(item.eventId);
+      });
+      document.getElementById("resd-edit-ev")?.addEventListener("click", () => {
+        const ev = (state.events || []).find(x => x.id === item.eventId);
+        if (ev) openEventFormModal(ev);
+      });
+      document.getElementById("resd-toggle-done")?.addEventListener("click", () => {
+        if (item.source === "event") {
+          const ev = (state.events || []).find(x => x.id === item.eventId);
+          if (!ev) return;
+          const prev = !!ev.reservationDone;
+          ev.reservationDone = !prev;
+          if (!commitState()) { ev.reservationDone = prev; return; }
+        } else {
+          const r = (state.reservations || []).find(x => x.id === item.id);
+          if (!r) return;
+          const prev = !!r.done;
+          r.done = !prev;
+          if (!commitState()) { r.done = prev; return; }
+        }
+        openReservationDetailModal(item.id);
+        refreshAllUI();
+        showToast(item.done ? "오픈 대기로 변경되었습니다." : "예약 완료로 표시되었습니다.");
+      });
+      document.getElementById("resd-edit")?.addEventListener("click", () => {
+        const r = (state.reservations || []).find(x => x.id === item.id);
+        if (r) openReservationFormModal(r);
+      });
+      document.getElementById("resd-del")?.addEventListener("click", () => {
+        const prev = Array.isArray(state.reservations) ? [...state.reservations] : [];
+        state.reservations = prev.filter(x => x.id !== item.id);
+        if (!commitState()) { state.reservations = prev; return; }
+        closeModal();
+        refreshAllUI();
+        showToast("예약일정이 삭제되었습니다.");
+      });
+    }
+
+    function openReservationFormModal(existing, presetDate) {
+      const isEdit = !!existing;
+      const rDate = existing?.date || presetDate || TODAY_ISO;
+      const rTimeText = existing?.time || "";
+      openModal(`
+        <h3 class="font-black text-lg text-amber-950 mb-4">${isEdit ? "예약일정 수정" : "예약일정 직접 추가"}</h3>
+        <form id="res-form" class="space-y-3">
+          <div>
+            <label for="rf-title" class="block text-xs font-bold text-amber-900 mb-1">테마명 / 제목</label>
+            <input id="rf-title" type="text" class="input-warm" value="${esc(existing?.title || "")}" required placeholder="예: 키이스케이프 오픈 예약" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="rf-region" class="block text-xs font-bold text-amber-900 mb-1">지역</label>
+              <input id="rf-region" type="text" class="input-warm" value="${esc(existing?.region || "")}" placeholder="예: 강남, 홍대" />
+            </div>
+            <div>
+              <label for="rf-store" class="block text-xs font-bold text-amber-900 mb-1">매장명</label>
+              <input id="rf-store" type="text" class="input-warm" value="${esc(existing?.store || "")}" placeholder="예: 키이스케이프 강남점" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="rf-date" class="block text-xs font-bold text-amber-900 mb-1">예약 오픈 날짜</label>
+              <input id="rf-date" type="date" class="input-warm" value="${esc(rDate)}" required />
+            </div>
+            <div>
+              <label for="rf-time" class="block text-xs font-bold text-amber-900 mb-1">오픈 시간 (선택)</label>
+              <input id="rf-time" type="text" class="input-warm" value="${esc(rTimeText)}" placeholder="예: 자정, 정오, 14:00" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1 -mt-1">
+            <button type="button" data-rf-tpreset="자정" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 border border-sky-200 text-sky-800">자정(00:00)</button>
+            <button type="button" data-rf-tpreset="정오" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 border border-sky-200 text-sky-800">정오(12:00)</button>
+            <button type="button" data-rf-tpreset="오후 2시" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 border border-sky-200 text-sky-800">오후 2시</button>
+            <button type="button" data-rf-tpreset="" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-600">비우기</button>
+          </div>
+          <div>
+            <label for="rf-play-date" class="block text-xs font-bold text-amber-900 mb-1">실제 플레이 예정일 (선택)</label>
+            <input id="rf-play-date" type="date" class="input-warm" value="${esc(existing?.playDate || "")}" />
+          </div>
+          <div>
+            <label for="rf-url" class="block text-xs font-bold text-amber-900 mb-1">예약 사이트 링크 (선택)</label>
+            <input id="rf-url" type="url" class="input-warm" value="${esc(existing?.url || "")}" placeholder="https://..." />
+          </div>
+          <div>
+            <label for="rf-memo" class="block text-xs font-bold text-amber-900 mb-1">메모</label>
+            <textarea id="rf-memo" rows="2" class="input-warm" placeholder="예약 시 참고사항">${esc(existing?.memo || "")}</textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" id="rf-cancel" class="px-4 py-2 rounded-xl bg-amber-100 text-amber-900 text-sm font-bold">취소</button>
+            <button type="submit" class="btn-primary px-5 py-2 text-sm">${isEdit ? "수정 저장" : "예약일정 등록"}</button>
+          </div>
+        </form>
+      `);
+
+      document.querySelectorAll("[data-rf-tpreset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("rf-time").value = btn.dataset.rfTpreset;
+        });
+      });
+      document.getElementById("rf-cancel")?.addEventListener("click", closeModal);
+      document.getElementById("res-form")?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const tmRaw = document.getElementById("rf-time").value.trim();
+        const tmParsed = parseReservationTime(tmRaw);
+        if (!tmParsed.ok) {
+          showToast(tmParsed.error);
+          return;
+        }
+        const baseDate = document.getElementById("rf-date").value;
+        const finalDate = tmParsed.dayShift ? shiftIsoDate(baseDate, tmParsed.dayShift) : baseDate;
+        const urlVal = document.getElementById("rf-url").value.trim();
+        if (urlVal && !isSafeHttpUrl(urlVal)) {
+          showToast("링크는 http:// 또는 https://로 시작해야 합니다.");
+          return;
+        }
+
+        const payload = {
+          id: isEdit ? existing.id : `res_${Date.now()}`,
+          title: document.getElementById("rf-title").value.trim(),
+          region: document.getElementById("rf-region").value.trim(),
+          store: document.getElementById("rf-store").value.trim(),
+          date: finalDate,
+          time: tmParsed.time || "",
+          playDate: document.getElementById("rf-play-date").value,
+          playTime: "",
+          ruleText: tmRaw ? `직접 등록 (${tmParsed.label || tmRaw})` : "직접 등록",
+          done: isEdit ? !!existing.done : false,
+          host: isEdit ? (existing.host || session.user) : session.user,
+          url: urlVal,
+          memo: document.getElementById("rf-memo").value.trim()
+        };
+
+        if (!Array.isArray(state.reservations)) state.reservations = [];
+        const prev = [...state.reservations];
+        if (isEdit) {
+          const idx = state.reservations.findIndex(x => x.id === existing.id);
+          if (idx >= 0) state.reservations[idx] = payload;
+        } else {
+          state.reservations.push(payload);
+        }
+        if (!commitState()) {
+          state.reservations = prev;
+          return;
+        }
+        closeModal();
+        refreshAllUI();
+        showToast(isEdit ? "예약일정이 수정되었습니다." : "예약일정이 등록되었습니다.");
       });
     }
 
@@ -2474,7 +3220,12 @@
         <section class="card p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-black text-lg text-amber-950">모임원 관리 ${editable ? "" : `<span class="badge bg-amber-100 text-amber-800">🔒 조회 전용</span>`}</h2>
-            ${editable ? `<button id="mem-add" type="button" class="btn-primary px-3 py-1.5 text-xs">+ 모임원 / 관리자 추가</button>` : ""}
+            ${editable ? `
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button id="mem-lock-base" type="button" class="px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-950 text-xs font-bold">📌 현재값 기준일 고정</button>
+                <button id="mem-add" type="button" class="btn-primary px-3 py-1.5 text-xs">+ 모임원 / 관리자 추가</button>
+              </div>
+            ` : ""}
           </div>
 
           <div class="flex flex-wrap gap-2">
@@ -2518,6 +3269,30 @@
         memberSort = e.target.value;
         renderMembersTableRows();
       });
+      document.getElementById("mem-lock-base")?.addEventListener("click", () => {
+        openModal(`
+          <h3 class="font-black text-lg text-amber-950 mb-2">현재 마지막 참여일을 기준일로 고정</h3>
+          <p class="text-sm text-amber-900 mb-4">모든 모임원의 <strong>지금 표시된 마지막 참여 일정</strong>을 새 기준일로 저장합니다. 앞으로 일정에 참가했다가 취소하면 이 기준일(또는 남아 있는 더 늦은 일정)로 되돌아가고, 기준일보다 이른 일정에 참가하면 기존 기준일이 유지됩니다.</p>
+          <div class="flex justify-end gap-2">
+            <button type="button" id="mlb-cancel" class="px-4 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">취소</button>
+            <button type="button" id="mlb-ok" class="btn-primary px-4 py-2 text-xs">기준일로 저장</button>
+          </div>
+        `);
+        document.getElementById("mlb-cancel")?.addEventListener("click", closeModal);
+        document.getElementById("mlb-ok")?.addEventListener("click", () => {
+          const snaps = snapshotMembersForRollback((state.members || []).map(x => x.nickname));
+          (state.members || []).forEach(x => {
+            x.baseLastParticipatedDate = x.lastParticipatedDate || "";
+          });
+          if (!commitState()) {
+            restoreMembersSnapshot(snaps);
+            return;
+          }
+          closeModal();
+          refreshAllUI();
+          showToast("모든 모임원의 현재 마지막 참여일을 기준일로 저장했습니다.");
+        });
+      });
       document.getElementById("mem-add")?.addEventListener("click", () => openMemberModal(null));
     }
 
@@ -2546,6 +3321,7 @@
               <input id="mf-last" type="date" class="input-warm" value="${esc(m?.lastParticipatedDate || "")}" />
               <button type="button" id="mf-clear-last" class="px-3 rounded-xl bg-amber-100 text-xs font-bold whitespace-nowrap">비우기</button>
             </div>
+            ${isEdit ? `<p class="text-[11px] text-amber-700 mt-1">취소 시 복원되는 기준일: <strong>${esc(m?.baseLastParticipatedDate || "없음")}</strong> (직접 변경·저장하면 기준일도 바뀝니다)</p>` : ""}
           </div>
           <div>
             <label class="block text-xs font-bold mb-1">관리자 메모 (선택)</label>
@@ -2714,10 +3490,11 @@
             <p class="text-xs text-amber-800">원하는 항목만 골라 한 번에 비우고 <strong>0개</strong>부터 다시 시작할 수 있습니다. (모임원 명단은 유지됩니다.)</p>
             <div class="flex flex-wrap gap-2">
               <button type="button" id="btn-reset-events" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">일정 모두 비우기 (${(state.events || []).length}개)</button>
+              <button type="button" id="btn-reset-reservations" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">직접 등록 예약일정 비우기 (${(state.reservations || []).length}개)</button>
               <button type="button" id="btn-reset-board" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">게시판 모두 비우기 (${(state.boardPosts || []).length}개)</button>
               <button type="button" id="btn-reset-attendance" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">출석체크 모두 비우기 (${Object.values(state.attendance || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0)}건)</button>
               <button type="button" id="btn-reset-availability" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">가능일정 모두 비우기 (${Object.keys(state.availability || {}).length}일)</button>
-              <button type="button" id="btn-reset-both" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">일정·게시판·출석·가능일정 모두 비우기</button>
+              <button type="button" id="btn-reset-both" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">일정·예약·게시판·출석·가능일정 모두 비우기</button>
             </div>
           </section>
         ` : ""}
@@ -2855,6 +3632,12 @@
           showToast("모든 일정이 0개로 초기화되었습니다.");
         });
       });
+      document.getElementById("btn-reset-reservations")?.addEventListener("click", () => {
+        confirmClear("직접 등록 예약일정 비우기", "예약일정 탭에서 직접 등록한 항목만 모두 삭제합니다. (모집 일정과 연동된 예약일정은 유지됩니다.) 계속할까요?", () => {
+          state.reservations = [];
+          showToast("직접 등록한 예약일정이 모두 초기화되었습니다.");
+        });
+      });
       document.getElementById("btn-reset-board")?.addEventListener("click", () => {
         confirmClear("게시판 모두 비우기", "익명 게시판의 모든 글을 삭제하고 0개로 만듭니다. 계속할까요?", () => {
           state.boardPosts = [];
@@ -2882,10 +3665,11 @@
           oldEvents.forEach(ev => {
             (ev.participants || []).forEach(p => revertMemberParticipation(p, ev.date, ev.id));
           });
+          state.reservations = [];
           state.boardPosts = [];
           state.attendance = {};
           state.availability = {};
-          showToast("일정·게시판·출석·가능일정이 모두 초기화되었습니다.");
+          showToast("일정·예약·게시판·출석·가능일정이 모두 초기화되었습니다.");
         });
       });
     }
